@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZERO MIAMI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <main class="stage-wrap" id="stage-wrap">
+      <div class="canvas-frame" id="canvas-frame">
+        <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+        <!-- Clean Minimal CS2 In-Game HUD -->
+        <div class="ingame-hud hidden" id="ingame-hud">
+          <div class="hud-top-center">
+            <div class="cs2-scorebar">
+              <span class="sc-team sc-t">T <b id="hud-score-t">0</b></span>
+              <span class="sc-clock mono" id="hud-timer">1:55</span>
+              <span class="sc-team sc-ct"><b id="hud-score-ct">0</b> CT</span>
+            </div>
+            <div class="hud-context hidden" id="hud-context"></div>
+          </div>
+
+          <!-- Compact CS2 Post-Death Damage Summary -->
+          <div class="damage-report hidden" id="damage-report"></div>
+
+          <!-- Compact Radio Command Bar (Z toggled) -->
+          <div class="radio-bar hidden" id="radio-bar">
+            <button class="radio-btn" data-radio="FOLLOW" type="button"><b>1</b> За мной</button>
+            <button class="radio-btn" data-radio="HOLD" type="button"><b>2</b> Держать</button>
+            <button class="radio-btn" data-radio="GO_A" type="button"><b>3</b> На A</button>
+            <button class="radio-btn" data-radio="GO_B" type="button"><b>4</b> На B</button>
+            <button class="radio-btn" data-radio="DROP_WEAPON" type="button"><b>5</b> Дроп</button>
+          </div>
+
+          <!-- Compact LAN Chat Feed & Input -->
+          <div class="chat-box hidden" id="chat-box">
+            <div class="chat-messages" id="chat-messages"></div>
+            <form class="chat-form hidden" id="chat-form">
+              <span class="chat-scope" id="chat-scope-lbl">ALL</span>
+              <input class="hm-input chat-input" id="chat-input" type="text" maxlength="120" autocomplete="off" />
+            </form>
+          </div>
+
+          <div class="hud-bottom-left">
+            <div class="cs2-vital-box">
+              <span class="vital-num mono" id="hud-hp-text">100</span>
+              <div class="hp-track"><div class="hp-fill" id="hud-hp-fill"></div></div>
+            </div>
+            <div class="cs2-vital-box">
+              <span class="vital-lbl" id="hud-armor-label">AP</span>
+              <span class="vital-num mono" id="hud-armor">0</span>
+            </div>
+            <div class="cs2-money mono" id="hud-credits">$800</div>
+          </div>
+
+          <div class="hud-bottom-right">
+            <div class="cs2-nades-row">
+              <span class="nade-chip" id="chip-smoke">Q:<b id="nade-smoke">0</b></span>
+              <span class="nade-chip" id="chip-flash">T:<b id="nade-flash">0</b></span>
+              <span class="nade-chip" id="chip-he">F:<b id="nade-he">0</b></span>
+              <span class="nade-chip" id="chip-fire">V:<b id="nade-fire">0</b></span>
+              <span class="nade-chip" id="chip-decoy">C:<b id="nade-decoy">0</b></span>
+            </div>
+            <div class="cs2-ammo-box">
+              <span class="ammo-weapon" id="hud-weapon-name">Glock-18</span>
+              <span class="ammo-count mono" id="hud-ammo">20 / 120</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CS2 x Hotline Miami Volumetric Main Menu Overlay -->
+        <section class="overlay overlay-menu" id="title-overlay">
+          <canvas class="menu-bg-canvas" id="menu-bg-canvas" width="1280" height="720"></canvas>
+          <div class="crt-scanlines"></div>
+          <div class="cs2-shell">
+            <nav class="cs2-topbar">
+              <div class="hm-logo">
+                <span class="hm-brand">ZERO MIAMI</span>
+              </div>
+
+              <div class="cs2-nav-tabs">
+                <button class="cs2-tab active" id="tab-play" type="button">ИГРАТЬ</button>
+                <button class="cs2-tab" id="tab-loadout" type="button">ИНВЕНТАРЬ</button>
+                <button class="cs2-tab" id="tab-network" type="button">СЕТЬ</button>
+                <button class="cs2-tab" id="tab-editor" type="button">РЕДАКТОР</button>
+                <button class="cs2-tab" id="tab-settings" type="button">НАСТРОЙКИ</button>
+              </div>
+
+              <div class="cs2-top-actions">
+                <span class="top-rank-pill" id="top-rank-pill">SILVER I</span>
+              </div>
+            </nav>
+
+            <!-- TAB 1: PLAY -->
+            <div class="cs2-pane" id="pane-play">
+              <div class="play-layout">
+                <div class="showcase-col">
+                  <div class="showcase-stage volumetric-card">
+                    <div class="showcase-bg-sun"></div>
+                    <div class="showcase-header">
+                      <span class="neon-badge" id="showcase-side-badge">TERRORISTS</span>
+                      <div class="showcase-map-identity">
+                        <img class="hm-map-badge-lg" id="showcase-map-icon" src="assets/cs2-icons/de_mirage.svg" alt="Map emblem" />
+                        <span class="showcase-map-tag" id="showcase-map-badge">DE_MIRAGE</span>
+                      </div>
+                    </div>
+
+                    <div class="showcase-canvas-wrap">
+                      <canvas id="showcase-canvas" width="280" height="230"></canvas>
+                    </div>
+
+                    <div class="showcase-weapon-bar">
+                      <button class="nav-arrow" id="btn-showcase-prev" type="button">◀</button>
+                      <div class="showcase-weapon-info">
+                        <strong id="showcase-weapon-name">AK-47</strong>
+                        <span id="showcase-weapon-stats">$2700 · 30/90</span>
+                      </div>
+                      <button class="nav-arrow" id="btn-showcase-next" type="button">▶</button>
+                    </div>
+                  </div>
+                </div>
+
+                <aside class="lobby-card volumetric-card">
+                  <div class="lobby-top-row">
+                    <div class="lobby-section nick-section">
+                      <label class="selector-label" for="input-player-nick">НИК</label>
+                      <input class="hm-input" id="input-player-nick" type="text" maxlength="16" placeholder="PLAYER" autocomplete="off" />
+                    </div>
+                    <div class="lobby-section diff-section">
+                      <label class="selector-label" for="select-difficulty">БОТЫ</label>
+                      <select class="hm-select" id="select-difficulty">
+                        <option value="easy">Лёгкие</option>
+                        <option value="normal" selected>Средние</option>
+                        <option value="hard">Сложные</option>
+                        <option value="global">Global</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <!-- Strictly 3 Modes: 5v5 Competitive, 2v2 Wingman, Hotline Miami -->
+                  <div class="lobby-section">
+                    <div class="selector-label">РЕЖИМ</div>
+                    <div class="mode-row">
+                      <button class="choice-btn mode-btn selected" id="btn-mode-comp" type="button"><strong>5v5</strong></button>
+                      <button class="choice-btn mode-btn" id="btn-mode-wingman" type="button"><strong>2v2</strong></button>
+                      <button class="choice-btn mode-btn" id="btn-mode-hotline" type="button"><strong>HOTLINE</strong></button>
+                    </div>
+                    <div class="mask-picker hidden" id="mask-picker-row"></div>
+                  </div>
+
+                  <div class="lobby-section">
+                    <div class="selector-head-row">
+                      <span class="selector-label">КАРТА (9 CS2)</span>
+                      <button class="btn-secondary btn-xs" id="btn-edit-selected-map" type="button">✎ Редактор</button>
+                    </div>
+                    <div class="lobby-map-preview-row">
+                      <div class="lobby-radar-frame">
+                        <img id="lobby-map-preview-img" src="assets/cs2-maps/de_mirage_radar.png" alt="Radar" />
+                      </div>
+                      <div class="map-choice-grid" id="lobby-map-grid"></div>
+                    </div>
+                  </div>
+
+                  <div class="lobby-section">
+                    <div class="selector-label">СТОРОНА</div>
+                    <div class="choice-row">
+                      <button class="choice-btn side-t selected" id="btn-side-t" type="button">
+                        <strong>TERRORISTS</strong>
+                      </button>
+                      <button class="choice-btn side-ct" id="btn-side-ct" type="button">
+                        <strong>COUNTER-T</strong>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="lobby-section lobby-launch">
+                    <button class="btn-go-cs2" id="btn-start-comp" type="button">
+                      <span id="btn-go-label">ИГРАТЬ 5v5</span>
+                    </button>
+                  </div>
+                </aside>
+              </div>
+            </div>
+
+            <!-- TAB 2: CS2 LOADOUT / INVENTORY (replaces Arsenal!) -->
+            <div class="cs2-pane hidden" id="pane-loadout">
+              <div class="loadout-topbar">
+                <div class="loadout-side-switch">
+                  <button class="choice-btn side-t selected" id="btn-loadout-t" type="button"><strong>TERRORISTS</strong></button>
+                  <button class="choice-btn side-ct" id="btn-loadout-ct" type="button"><strong>COUNTER-T</strong></button>
+                </div>
+                <div class="loadout-inspect-bar" id="loadout-inspect-bar">
+                  <strong id="loadout-sel-name">AK-47</strong>
+                  <div class="skin-strip" id="loadout-skin-strip"></div>
+                  <button class="btn-secondary btn-xs" id="btn-loadout-stattrak" type="button">StatTrak: ВЫКЛ</button>
+                  <button class="hud-btn" id="btn-loadout-sound" type="button" title="Звук выстрела">▶</button>
+                </div>
+              </div>
+              <div class="loadout-columns" id="loadout-columns"></div>
+            </div>
+
+            <!-- TAB 3: DEDICATED MULTIPLAYER / NETWORK -->
+            <div class="cs2-pane hidden" id="pane-network">
+              <div class="network-layout">
+                <div class="brief-card volumetric-card">
+                  <h3>Создать сервер (Host)</h3>
+                  <div class="settings-row">
+                    <label for="net-room-name">Комната</label>
+                    <input class="hm-input" id="net-room-name" type="text" value="ZERO MIAMI LAN" maxlength="24" />
+                  </div>
+                  <div class="net-two-col">
+                    <div class="settings-row">
+                      <label for="net-port">Порт</label>
+                      <input class="hm-input mono" id="net-port" type="number" value="4174" min="1024" max="65535" />
+                    </div>
+                    <div class="settings-row">
+                      <label for="net-tickrate">Тикрейт</label>
+                      <select class="hm-select" id="net-tickrate">
+                        <option value="30" selected>30 Гц</option>
+                        <option value="60">60 Гц</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="net-two-col">
+                    <div class="settings-row">
+                      <label for="net-map-select">Карта</label>
+                      <select class="hm-select" id="net-map-select"></select>
+                    </div>
+                    <div class="settings-row">
+                      <label for="net-mode-select">Режим</label>
+                      <select class="hm-select" id="net-mode-select">
+                        <option value="competitive">5v5 Competitive</option>
+                        <option value="wingman">2v2 Wingman</option>
+                        <option value="hotline">Hotline Miami</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="net-two-col">
+                    <div class="settings-row">
+                      <label for="net-diff-select">Боты</label>
+                      <select class="hm-select" id="net-diff-select">
+                        <option value="easy">Лёгкие</option>
+                        <option value="normal" selected>Средние</option>
+                        <option value="hard">Сложные</option>
+                        <option value="global">Global</option>
+                      </select>
+                    </div>
+                    <div class="settings-row">
+                      <label for="btn-net-lobby-mode">Лобби</label>
+                      <button class="btn-secondary btn-xs" id="btn-net-lobby-mode" type="button">Ждать игроков: ВКЛ</button>
+                    </div>
+                  </div>
+                  <div class="actions-row" style="margin-top:12px;">
+                    <button class="btn-primary" id="btn-lan-host" type="button">Запустить сервер</button>
+                    <button class="btn-secondary" id="btn-net-copy-ip" type="button">Копировать IP</button>
+                  </div>
+                  <div class="lan-status hidden" id="lan-status"></div>
+                </div>
+
+                <div class="brief-card volumetric-card net-right-card">
+                  <div class="card-head-inline">
+                    <h3>Подключение и Лобби</h3>
+                    <button class="btn-secondary btn-xs" id="btn-lan-scan" type="button">🔍 Поиск LAN</button>
+                  </div>
+                  <div class="lan-row">
+                    <input class="hm-input lan-input mono" id="input-lan-addr" type="text" value="127.0.0.1:4174" placeholder="IP:port" autocomplete="off" />
+                    <button class="btn-primary lan-btn" id="btn-lan-connect" type="button">Подключиться</button>
+                  </div>
+                  <div class="lan-rooms hidden" id="lan-rooms"></div>
+
+                  <!-- Active Pre-Match Lobby Panel -->
+                  <div class="net-lobby-box hidden" id="net-lobby-box">
+                    <div class="net-lobby-head">
+                      <strong id="net-lobby-title">ЛОББИ</strong>
+                      <span class="mono" id="net-lobby-meta">DE_MIRAGE · 5v5</span>
+                    </div>
+                    <div class="net-lobby-players" id="net-lobby-players"></div>
+                    <div class="net-lobby-actions">
+                      <button class="btn-secondary btn-xs" id="btn-lobby-t" type="button">За T</button>
+                      <button class="btn-secondary btn-xs" id="btn-lobby-ct" type="button">За CT</button>
+                      <button class="btn-secondary btn-xs" id="btn-lobby-spec" type="button">Спектатор</button>
+                      <button class="btn-secondary btn-xs" id="btn-lobby-ready" type="button">Готов</button>
+                      <button class="btn-primary btn-xs hidden" id="btn-lobby-start" type="button">СТАРТ МАТЧА</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 4: INTERACTIVE CS2 MAP EDITOR -->
+            <div class="cs2-pane hidden" id="pane-editor">
+              <div class="editor-shell">
+                <div class="editor-toolbar">
+                  <select class="hm-select" id="editor-map-select"></select>
+                  <button class="btn-secondary btn-xs" id="btn-editor-layer" type="button">Этаж: Верх</button>
+                  <select class="hm-select" id="editor-brush-size">
+                    <option value="1">Кисть 1×1</option>
+                    <option value="2">Кисть 2×2</option>
+                    <option value="3">Кисть 3×3</option>
+                  </select>
+                  <button class="btn-secondary btn-xs" id="btn-editor-bg" type="button">Радар: ВКЛ</button>
+                  <button class="btn-secondary btn-xs" id="btn-editor-undo" type="button">↶ Отмена</button>
+                  <button class="btn-primary btn-xs" id="btn-editor-save" type="button">💾 Сохранить</button>
+                  <button class="btn-secondary btn-xs" id="btn-editor-reset" type="button">Сброс CS2</button>
+                  <button class="btn-secondary btn-xs" id="btn-editor-export" type="button">Экспорт</button>
+                  <button class="btn-secondary btn-xs" id="btn-editor-import" type="button">Импорт</button>
+                  <input class="hidden" id="editor-import-file" type="file" accept=".json" />
+                </div>
+
+                <div class="editor-workspace">
+                  <div class="editor-palette" id="editor-palette"></div>
+                  <div class="editor-canvas-wrap">
+                    <canvas id="editor-canvas" width="960" height="520"></canvas>
+                    <div class="editor-statusbar mono" id="editor-status">ЛКМ: рисовать · ПКМ: стереть · Колесо: зум · Shift+ЛКМ: сдвиг</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- TAB 5: EXPANDED SETTINGS, GRAPHICS, AUDIO, CROSSHAIR, KEYBINDS & PROFILE -->
+            <div class="cs2-pane hidden" id="pane-settings">
+              <div class="settings-grid-v2">
+                <!-- Column 1: Video, Graphics & Audio -->
+                <div class="brief-card volumetric-card settings-scroll">
+                  <h3>Графика и Экран</h3>
+                  <div class="settings-actions">
+                    <button class="btn-primary btn-xs" id="btn-settings-fullscreen" type="button">⛶ Полный экран [F11]</button>
+                    <button class="btn-secondary btn-xs" id="btn-settings-fx" type="button">Стиль: HOTLINE</button>
+                    <button class="btn-secondary btn-xs" id="btn-settings-fog" type="button">Туман: ВКЛ</button>
+                    <button class="btn-secondary btn-xs" id="btn-settings-traj" type="button">Траектория: ВКЛ</button>
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-fog-soft">Мягкость тумана <b id="fog-soft-val">78%</b></label>
+                    <input id="slider-fog-soft" type="range" min="0" max="100" value="78" />
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-depth-3d">Объём 2.5D стен <b id="depth-3d-val">85%</b></label>
+                    <input id="slider-depth-3d" type="range" min="0" max="100" value="85" />
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-shake">Тряска камеры <b id="shake-val">85%</b></label>
+                    <input id="slider-shake" type="range" min="0" max="100" value="85" />
+                  </div>
+
+                  <h3 style="margin-top:10px;">Аудио и 3D-Звук</h3>
+                  <div class="settings-actions">
+                    <button class="btn-secondary btn-xs" id="btn-settings-mute" type="button">Звук: ВКЛ</button>
+                    <button class="btn-secondary btn-xs" id="btn-settings-music" type="button">Музыка: ВКЛ</button>
+                    <button class="btn-secondary btn-xs" id="btn-settings-spatial" type="button">3D-Звук: ВКЛ</button>
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="select-music-track">Трек</label>
+                    <select id="select-music-track" class="hm-select">
+                      <option value="auto">Авто под карту</option>
+                      <option value="Hydrogen.ogg">M|O|O|N — Hydrogen</option>
+                      <option value="Paris2.ogg">M|O|O|N — Paris</option>
+                      <option value="Miami2.ogg">Jasper Byrne — Miami</option>
+                      <option value="Perturbator.ogg">Perturbator — Vengeance</option>
+                      <option value="Crystals.ogg">M|O|O|N — Crystals</option>
+                    </select>
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-music-vol">Музыка <b id="music-vol-label">28%</b></label>
+                    <input id="slider-music-vol" type="range" min="0" max="100" value="28" />
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-sfx-vol">Эффекты <b id="sfx-vol-label">85%</b></label>
+                    <input id="slider-sfx-vol" type="range" min="0" max="100" value="85" />
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-step-vol">Шаги <b id="step-vol-label">72%</b></label>
+                    <input id="slider-step-vol" type="range" min="0" max="100" value="72" />
+                  </div>
+                </div>
+
+                <!-- Column 2: Crosshair Live Preview + Keybinds -->
+                <div class="brief-card volumetric-card settings-scroll">
+                  <h3>Прицел</h3>
+                  <div class="xhair-top-row">
+                    <canvas id="xhair-preview" class="xhair-preview" width="84" height="64"></canvas>
+                    <div class="xhair-controls-col">
+                      <div class="crosshair-colors" id="xhair-colors"></div>
+                      <div class="settings-actions">
+                        <button class="btn-secondary btn-xs" id="btn-xhair-dot" type="button">Точка: ВКЛ</button>
+                        <button class="btn-secondary btn-xs" id="btn-xhair-dyn" type="button">Динамика: ВКЛ</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-xhair-size">Размер <b id="xhair-size-val">7</b></label>
+                    <input id="slider-xhair-size" type="range" min="3" max="14" value="7" />
+                  </div>
+                  <div class="settings-row compact-row">
+                    <label for="slider-xhair-gap">Зазор <b id="xhair-gap-val">3</b></label>
+                    <input id="slider-xhair-gap" type="range" min="1" max="10" value="3" />
+                  </div>
+
+                  <div class="card-head-inline" style="margin-top:10px;">
+                    <h3>Клавиши</h3>
+                    <button class="btn-secondary btn-xs" id="btn-reset-binds" type="button">Сброс</button>
+                  </div>
+                  <div class="keybind-grid" id="keybind-grid"></div>
+                  <div class="muted keybind-hint" id="keybind-hint">4: Гранаты · Колесо: сменить оружие · ПКМ: Зум / Глушитель / Burst / Короткий бросок</div>
+                </div>
+
+                <!-- Column 3: Career Profile -->
+                <div class="brief-card volumetric-card">
+                  <div class="card-head-inline">
+                    <h3>Профиль</h3>
+                    <button class="btn-secondary btn-xs" id="btn-reset-stats" type="button">Сброс</button>
+                  </div>
+                  <div class="profile-rank-box">
+                    <span class="profile-rank-badge" id="profile-rank">SILVER I</span>
+                    <span class="profile-mvp mono" id="profile-mvps">★ 0 MVP</span>
+                  </div>
+                  <div class="profile-stats-grid" id="profile-stats-grid"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CS2 Team-Authentic Buy Menu Overlay -->
+        <section class="overlay hidden" id="buy-overlay">
+          <div class="panel panel-buy-cs2">
+            <div class="buy-header">
+              <div>
+                <h2 id="buy-title">ЗАКУПКА</h2>
+                <p class="muted" id="buy-subtitle"><strong id="buy-timer">15.0с</strong> · <code>[F1]</code> авто · <code>[F2]</code> повтор · <code>ПКМ</code> дроп тиммейту</p>
+              </div>
+              <div class="buy-balance mono" id="buy-balance">$800</div>
+            </div>
+
+            <div class="cs2-buy-columns" id="cs2-buy-columns"></div>
+
+            <div class="buy-footer">
+              <div class="buy-feedback" id="buy-feedback"></div>
+              <div class="actions-row">
+                <button class="btn-secondary" id="btn-autobuy" type="button">Авто [F1]</button>
+                <button class="btn-secondary" id="btn-rebuy" type="button">Повтор [F2]</button>
+                <button class="btn-secondary" id="btn-close-buy" type="button">Скрыть [B]</button>
+                <button class="btn-primary" id="btn-skip-buy" type="button">В бой [Space]</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Round / Match End Overlay -->
+        <section class="overlay hidden" id="outcome-overlay">
+          <div class="panel panel-outcome">
+            <h2 id="outcome-title">РАУНД ЗАВЕРШЁН</h2>
+            <p class="outcome-reason" id="outcome-reason"></p>
+            <div class="outcome-stats" id="outcome-stats"></div>
+            <div class="actions-row">
+              <button class="btn-primary" id="btn-next-round" type="button">Следующий раунд [R]</button>
+              <button class="btn-secondary" id="btn-replay-mvp" type="button">Повтор [F9]</button>
+              <button class="btn-secondary" id="btn-restart-match" type="button">Новый матч</button>
+              <button class="btn-secondary" id="btn-outcome-menu" type="button">В меню</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section class="overlay hidden" id="pause-overlay">
+          <div class="panel panel-pause">
+            <h2>ПАУЗА</h2>
+            <div class="pause-toggles">
+              <button class="btn-secondary" id="btn-pause-music" type="button">Музыка: ВКЛ</button>
+              <button class="btn-secondary" id="btn-pause-mute" type="button">Звук: ВКЛ</button>
+              <button class="btn-secondary" id="btn-pause-fx" type="button">Стиль: HOTLINE</button>
+              <button class="btn-secondary" id="btn-pause-fog" type="button">Туман: ВКЛ</button>
+              <button class="btn-secondary" id="btn-pause-fullscreen" type="button">Полный экран [F11]</button>
+            </div>
+            <div class="lan-team-switch hidden" id="pause-lan-teams">
+              <button class="btn-secondary btn-xs" id="btn-lan-team-t" type="button">T</button>
+              <button class="btn-secondary btn-xs" id="btn-lan-team-ct" type="button">CT</button>
+              <button class="btn-secondary btn-xs" id="btn-lan-team-spec" type="button">Спектатор</button>
+            </div>
+            <div class="actions-row" style="margin-top:14px;">
+              <button class="btn-primary" id="btn-resume" type="button">Продолжить [Esc]</button>
+              <button class="btn-secondary" id="btn-pause-restart" type="button">Новый матч</button>
+              <button class="btn-secondary" id="btn-to-title" type="button">В меню</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Hold Tab Compact CS2 Match Scoreboard Overlay -->
+        <section class="overlay overlay-scoreboard hidden" id="scoreboard-overlay">
+          <div class="cs2-scoreboard">
+            <div class="sb-header">
+              <span class="sb-map" id="sb-map-name">MIRAGE</span>
+              <div class="sb-scoreline">
+                <span class="sc-t">T <b id="sb-score-t">0</b></span>
+                <span class="sb-sep">:</span>
+                <span class="sc-ct"><b id="sb-score-ct">0</b> CT</span>
+              </div>
+              <span class="sb-round mono" id="sb-round-num">R1</span>
+            </div>
+            <div class="sb-teams">
+              <div class="sb-team-block sb-t">
+                <div class="sb-team-head">
+                  <span>TERRORISTS</span>
+                  <span>K</span>
+                  <span>D</span>
+                  <span>A</span>
+                  <span>$</span>
+                  <span>MS</span>
+                </div>
+                <div class="sb-rows" id="sb-rows-t"></div>
+              </div>
+              <div class="sb-team-block sb-ct">
+                <div class="sb-team-head">
+                  <span>COUNTER-TERRORISTS</span>
+                  <span>K</span>
+                  <span>D</span>
+                  <span>A</span>
+                  <span>$</span>
+                  <span>MS</span>
+                </div>
+                <div class="sb-rows" id="sb-rows-ct"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

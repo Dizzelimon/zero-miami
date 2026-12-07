@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="228" viewBox="0 0 150 57">
+  <defs>
+    <linearGradient id="hBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#16092e"/>
+      <stop offset="100%" stop-color="#090314"/>
+    </linearGradient>
+    <linearGradient id="hAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff2e97"/>
+      <stop offset="100%" stop-color="#00f5d4"/>
+    </linearGradient>
+    <linearGradient id="hVisor" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00d8ff"/>
+      <stop offset="50%" stop-color="#d2fff8"/>
+      <stop offset="100%" stop-color="#00f5d4"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="150" height="57" fill="url(#hBg)"/>
+  <!-- Diagonal neon speed stripes -->
+  <polygon points="0,57 26,0 38,0 12,57" fill="#ff2e97" opacity="0.16"/>
+  <polygon points="18,57 44,0 50,0 24,57" fill="#00f5d4" opacity="0.14"/>
+
+  <!-- Brand label on left -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="900">
+    <text x="11" y="27" font-size="13.5" letter-spacing="1.2" fill="#ff2e97">ZERO</text>
+    <text x="12.5" y="27" font-size="13.5" letter-spacing="1.2" fill="#00f5d4">ZERO</text>
+    <text x="11.7" y="27" font-size="13.5" letter-spacing="1.2" fill="#ffffff">ZERO</text>
+    <text x="11.7" y="42" font-size="12" letter-spacing="1.6" fill="#00f5d4">MIAMI</text>
+  </g>
+
+  <!-- Mini glowing visor emblem on right -->
+  <g transform="translate(116, 28) scale(0.115) translate(-256, -240)">
+    <circle cx="256" cy="240" r="180" fill="#ff2e97" opacity="0.22"/>
+    <path d="M144 226 C144 134 190 96 256 96 C322 96 368 134 368 226 L364 282 C360 320 330 356 292 372 L256 384 L220 372 C182 356 152 320 148 282 Z" fill="#140a26" stroke="#00f5d4" stroke-width="10"/>
+    <path d="M168 212 L238 205 L246 228 L236 264 L178 258 Z" fill="url(#hVisor)"/>
+    <path d="M344 212 L274 205 L266 228 L276 264 L334 258 Z" fill="url(#hVisor)"/>
+    <polygon points="256,222 266,234 256,246 246,234" fill="#ff2e97"/>
+  </g>
+
+  <!-- Bottom neon trim -->
+  <rect x="0" y="54.5" width="150" height="2.5" fill="url(#hAccent)"/>
+</svg>

@@ -1,0 +1,24 @@
+{
+  "name": "zero-channel",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "description": "ZERO MIAMI (CS2 x Hotline Miami) — tactical top-down 2D shooter",
+  "scripts": {
+    "start": "node server.mjs",
+    "start:mp": "node server-mp.mjs",
+    "test": "node --test tests/simulation.test.mjs tests/hm2-mod.test.mjs tests/ui-integrity.test.mjs",
+    "extract:maps": "node tools/extract-cs2-maps.mjs",
+    "extract:sounds": "node tools/extract-cs2-sounds.mjs",
+    "build:hm2": "node tools/build-hm2-mod.mjs",
+    "build:ico": "node tools/make-ico.mjs",
+    "electron": "electron .",
+    "build:exe": "node tools/make-ico.mjs && node tools/build-exe.mjs",
+    "build:installer": "node tools/make-ico.mjs && node tools/build-exe.mjs && node tools/build-installer.mjs"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-packager": "^17.1.2"
+  }
+}

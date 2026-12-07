@@ -1,0 +1,288 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <defs>
+    <!-- Deep obsidian-violet base -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a0b3a"/>
+      <stop offset="50%" stop-color="#0d0520"/>
+      <stop offset="100%" stop-color="#070212"/>
+    </linearGradient>
+
+    <!-- Diagonal neon rim sweep (Hot Pink -> Violet -> Electric Cyan) -->
+    <linearGradient id="rimGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff2e97"/>
+      <stop offset="34%" stop-color="#ff5e7e"/>
+      <stop offset="52%" stop-color="#a855f7"/>
+      <stop offset="72%" stop-color="#00d4ff"/>
+      <stop offset="100%" stop-color="#00f5d4"/>
+    </linearGradient>
+
+    <!-- Metallic outer bevel frame -->
+    <linearGradient id="frameBevel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3f246c"/>
+      <stop offset="50%" stop-color="#130826"/>
+      <stop offset="100%" stop-color="#2c164d"/>
+    </linearGradient>
+
+    <!-- Retro Miami sunset disc -->
+    <linearGradient id="sunGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff282"/>
+      <stop offset="28%" stop-color="#ffbe0b"/>
+      <stop offset="62%" stop-color="#ff5449"/>
+      <stop offset="100%" stop-color="#ff1684"/>
+    </linearGradient>
+
+    <!-- Sunset radial atmosphere glow -->
+    <radialGradient id="sunHalo" cx="50%" cy="46%" r="50%">
+      <stop offset="0%" stop-color="#ff2e97" stop-opacity="0.62"/>
+      <stop offset="50%" stop-color="#a21caf" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#090418" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Floor horizon glow -->
+    <linearGradient id="floorGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2d0a52" stop-opacity="0.92"/>
+      <stop offset="30%" stop-color="#14062b" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#070212" stop-opacity="1"/>
+    </linearGradient>
+
+    <!-- Tactical helmet metallic armor -->
+    <linearGradient id="helmetBody" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2b1b4a"/>
+      <stop offset="48%" stop-color="#140b26"/>
+      <stop offset="100%" stop-color="#070311"/>
+    </linearGradient>
+
+    <linearGradient id="helmetFacet" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#382261"/>
+      <stop offset="100%" stop-color="#160c2b"/>
+    </linearGradient>
+
+    <!-- Helmet top ridge highlight -->
+    <linearGradient id="helmetRidge" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff2e97"/>
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#00f5d4"/>
+    </linearGradient>
+
+    <!-- Glowing electric cyan tactical visor -->
+    <linearGradient id="visorGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00d8ff"/>
+      <stop offset="28%" stop-color="#00f5d4"/>
+      <stop offset="52%" stop-color="#e2fffc"/>
+      <stop offset="72%" stop-color="#00f5d4"/>
+      <stop offset="100%" stop-color="#00c8ff"/>
+    </linearGradient>
+
+    <!-- Glass top sheen -->
+    <linearGradient id="glassSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.18"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Neon glow filters (userSpaceOnUse prevents 0-width line collapse!) -->
+    <filter id="outerShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.65"/>
+    </filter>
+
+    <filter id="cyanGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feGaussianBlur stdDeviation="7" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="pinkGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feGaussianBlur stdDeviation="5.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <filter id="softGlow" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Squircle interior clip -->
+    <clipPath id="badgeClip">
+      <rect x="34" y="34" width="444" height="444" rx="96" ry="96"/>
+    </clipPath>
+
+    <!-- Sliced sun mask -->
+    <mask id="sunSliceMask">
+      <rect x="0" y="0" width="512" height="512" fill="white"/>
+      <rect x="60" y="246" width="392" height="7" fill="black"/>
+      <rect x="60" y="268" width="392" height="10" fill="black"/>
+      <rect x="60" y="292" width="392" height="13" fill="black"/>
+      <rect x="60" y="318" width="392" height="17" fill="black"/>
+      <rect x="60" y="346" width="392" height="60" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- Outer drop-shadowed squircle chassis -->
+  <g filter="url(#outerShadow)">
+    <rect x="24" y="24" width="464" height="464" rx="106" ry="106" fill="url(#frameBevel)"/>
+    <rect x="28" y="28" width="456" height="456" rx="102" ry="102" fill="none" stroke="url(#rimGrad)" stroke-width="9"/>
+  </g>
+
+  <!-- Clipped interior scene -->
+  <g clip-path="url(#badgeClip)">
+    <!-- Sky base -->
+    <rect x="34" y="34" width="444" height="444" fill="url(#bgGrad)"/>
+
+    <!-- Subtle starfield specks -->
+    <g fill="#ffffff" opacity="0.58">
+      <circle cx="96" cy="96" r="2.2"/>
+      <circle cx="144" cy="70" r="1.4"/>
+      <circle cx="404" cy="84" r="2.3"/>
+      <circle cx="436" cy="128" r="1.5"/>
+      <circle cx="76" cy="160" r="1.6"/>
+      <circle cx="378" cy="134" r="1.4"/>
+      <circle cx="330" cy="72" r="1.8"/>
+    </g>
+
+    <!-- Sunset radial glow -->
+    <circle cx="256" cy="236" r="228" fill="url(#sunHalo)"/>
+
+    <!-- Sliced Retro Miami Sun (wider so golden rays frame helmet!) -->
+    <circle cx="256" cy="238" r="158" fill="url(#sunGrad)" mask="url(#sunSliceMask)"/>
+
+    <!-- Subtle dark palm leaf silhouettes hugging sides of horizon -->
+    <g fill="#0b031a" opacity="0.9">
+      <path d="M56 346 Q72 282 90 238 L99 242 Q84 286 73 346 Z"/>
+      <path d="M94 240 Q60 216 34 228 Q64 234 90 248 Z"/>
+      <path d="M94 240 Q72 200 44 198 Q76 214 92 244 Z"/>
+      <path d="M94 240 Q118 208 142 216 Q118 226 98 248 Z"/>
+      <path d="M456 346 Q440 282 422 238 L413 242 Q428 286 439 346 Z"/>
+      <path d="M418 240 Q452 216 478 228 Q448 234 422 248 Z"/>
+      <path d="M418 240 Q440 200 468 198 Q436 214 420 244 Z"/>
+      <path d="M418 240 Q394 208 370 216 Q394 226 414 248 Z"/>
+    </g>
+
+    <!-- 3D Perspective Synthwave Grid Floor -->
+    <rect x="34" y="344" width="444" height="134" fill="url(#floorGrad)"/>
+    <g stroke-width="2.4" opacity="0.72">
+      <line x1="256" y1="344" x2="256" y2="478" stroke="#ff2e97"/>
+      <line x1="214" y1="344" x2="128" y2="478" stroke="#ff2e97"/>
+      <line x1="298" y1="344" x2="384" y2="478" stroke="#ff2e97"/>
+      <line x1="170" y1="344" x2="34" y2="452" stroke="#ff2e97"/>
+      <line x1="342" y1="344" x2="478" y2="452" stroke="#ff2e97"/>
+      <line x1="126" y1="344" x2="34" y2="394" stroke="#ff2e97"/>
+      <line x1="386" y1="344" x2="478" y2="394" stroke="#ff2e97"/>
+      <line x1="34" y1="364" x2="478" y2="364" stroke="#00f5d4" opacity="0.65"/>
+      <line x1="34" y1="390" x2="478" y2="390" stroke="#00f5d4" opacity="0.58"/>
+      <line x1="34" y1="424" x2="478" y2="424" stroke="#00f5d4" opacity="0.52"/>
+      <line x1="34" y1="464" x2="478" y2="464" stroke="#00f5d4" opacity="0.45"/>
+    </g>
+    <!-- Horizon laser beam -->
+    <line x1="34" y1="344" x2="478" y2="344" stroke="#00f5d4" stroke-width="3.5" filter="url(#softGlow)"/>
+
+    <!-- CENTERPIECE: SHARP ANGULAR CS2 OPS-CORE OPERATOR + CYBER VISOR -->
+    <g id="operator-hero">
+      <!-- Armored Tactical Shoulders & Rig -->
+      <path d="M96 478 L128 384 L178 352 L218 342 L294 342 L334 352 L384 384 L416 478 Z"
+            fill="url(#helmetBody)" stroke="#05020a" stroke-width="5"/>
+      <path d="M102 474 L132 387 L180 356 L216 347"
+            fill="none" stroke="#ff2e97" stroke-width="4.5" stroke-linecap="round" filter="url(#pinkGlow)"/>
+      <path d="M410 474 L380 387 L332 356 L296 347"
+            fill="none" stroke="#00f5d4" stroke-width="4.5" stroke-linecap="round" filter="url(#cyanGlow)"/>
+      <!-- Tactical chest armor chevrons -->
+      <path d="M188 356 L256 420 L324 356 L316 478 L196 478 Z" fill="#160c2d" opacity="0.94"/>
+      <path d="M214 382 L256 418 L298 382" fill="none" stroke="#ff2e97" stroke-width="3.2" opacity="0.8"/>
+      <path d="M228 418 L256 444 L284 418" fill="none" stroke="#00f5d4" stroke-width="3.2" opacity="0.85"/>
+
+      <!-- Tactical Comms Earcups (angular) -->
+      <polygon points="122,208 148,198 152,292 126,282" fill="#150c28" stroke="#ff2e97" stroke-width="4" stroke-linejoin="round"/>
+      <polygon points="390,208 364,198 360,292 386,282" fill="#150c28" stroke="#00f5d4" stroke-width="4" stroke-linejoin="round"/>
+
+      <!-- Sharp Angular Ops-Core / CS2 Helmet Shell & Jaw -->
+      <path d="M142 216
+               L152 146
+               L194 106
+               L256 94
+               L318 106
+               L360 146
+               L370 216
+               L360 286
+               L328 344
+               L256 382
+               L184 344
+               L152 286 Z"
+            fill="url(#helmetBody)" stroke="#05020a" stroke-width="6" stroke-linejoin="round"/>
+
+      <!-- Helmet faceted armor crown plates -->
+      <polygon points="196,112 256,100 316,112 346,154 320,186 256,170 192,186 166,154"
+               fill="url(#helmetFacet)" opacity="0.95"/>
+      <!-- Angular helmet brow overhang -->
+      <polygon points="144,196 226,178 256,196 286,178 368,196 362,212 284,196 256,214 228,196 150,212"
+               fill="#0a0417"/>
+
+      <!-- Bi-directional neon helmet edge rim (Pink left / Cyan right) -->
+      <path d="M254 96 L194 108 L154 147 L144 216 L154 285 L186 342 L228 366"
+            fill="none" stroke="#ff2e97" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#pinkGlow)"/>
+      <path d="M258 96 L318 108 L358 147 L368 216 L358 285 L326 342 L284 366"
+            fill="none" stroke="#00f5d4" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#cyanGlow)"/>
+
+      <!-- NVG Tactical Shroud Mount on forehead -->
+      <polygon points="234,116 278,116 272,158 256,166 240,158" fill="#0d071c" stroke="url(#helmetRidge)" stroke-width="3.5" stroke-linejoin="round"/>
+      <polygon points="256,126 265,138 256,150 247,138" fill="#ff2e97" filter="url(#pinkGlow)"/>
+
+      <!-- Angular Ballistic Respirator / Mask -->
+      <polygon points="172,276 218,292 256,282 294,292 340,276 324,338 256,370 188,338"
+               fill="#110822" stroke="#3c2266" stroke-width="3" stroke-linejoin="round"/>
+      <polygon points="222,296 256,288 290,296 282,354 256,366 230,354" fill="#1a0e33"/>
+      <!-- Glowing mask vent slits -->
+      <g stroke="#ff2e97" stroke-width="3.8" stroke-linecap="round">
+        <line x1="224" y1="316" x2="244" y2="323"/>
+        <line x1="227" y1="333" x2="246" y2="340"/>
+      </g>
+      <g stroke="#00f5d4" stroke-width="3.8" stroke-linecap="round">
+        <line x1="288" y1="316" x2="268" y2="323"/>
+        <line x1="285" y1="333" x2="266" y2="340"/>
+      </g>
+
+      <!-- Visor armored housing -->
+      <polygon points="154,204 232,196 256,214 280,196 358,204 346,270 282,278 256,262 230,278 166,270"
+               fill="#060210" stroke="#221340" stroke-width="3.5" stroke-linejoin="round"/>
+
+      <!-- AGGRESSIVE GLOWING ELECTRIC-CYAN TACTICAL VISOR (fierce angled brow!) -->
+      <g filter="url(#cyanGlow)">
+        <polygon points="164,210 242,222 238,266 176,258" fill="url(#visorGrad)"/>
+        <polygon points="348,210 270,222 274,266 336,258" fill="url(#visorGrad)"/>
+      </g>
+      <!-- Razor-sharp white specular glint slashes -->
+      <polygon points="172,218 234,227 230,240 176,232" fill="#ffffff" opacity="0.90"/>
+      <polygon points="340,218 278,227 282,240 336,232" fill="#ffffff" opacity="0.90"/>
+      <!-- Crimson-pink tactical bridge sensor -->
+      <polygon points="256,222 264,238 256,252 248,238" fill="#ff2e97" filter="url(#pinkGlow)"/>
+    </g>
+
+    <!-- PRECISION TACTICAL CROSSHAIR OVERLAY -->
+    <g stroke-linecap="round">
+      <!-- Outer HUD corner brackets -->
+      <g fill="none" stroke-width="6.5" opacity="0.94">
+        <path d="M74 128 L74 74 L128 74" stroke="#ff2e97" filter="url(#pinkGlow)"/>
+        <path d="M438 128 L438 74 L384 74" stroke="#00f5d4" filter="url(#cyanGlow)"/>
+        <path d="M74 384 L74 438 L128 438" stroke="#ff2e97" filter="url(#pinkGlow)"/>
+        <path d="M438 384 L438 438 L384 438" stroke="#00f5d4" filter="url(#cyanGlow)"/>
+      </g>
+      <!-- Cardinal tactical crosshair ticks -->
+      <rect x="252" y="52" width="8" height="28" rx="4" fill="#00f5d4" filter="url(#cyanGlow)"/>
+      <rect x="252" y="432" width="8" height="28" rx="4" fill="#ff2e97" filter="url(#pinkGlow)"/>
+      <rect x="52" y="232" width="32" height="8" rx="4" fill="#ff2e97" filter="url(#pinkGlow)"/>
+      <rect x="428" y="232" width="32" height="8" rx="4" fill="#00f5d4" filter="url(#cyanGlow)"/>
+    </g>
+
+    <!-- Subtle top glass reflection sheen -->
+    <path d="M34 34 L478 34 L478 186 Q256 244 34 174 Z" fill="url(#glassSheen)"/>
+  </g>
+
+  <!-- Crisp inner specular rim highlight -->
+  <rect x="33" y="33" width="446" height="446" rx="97" ry="97" fill="none" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+</svg>

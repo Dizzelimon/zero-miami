@@ -1,0 +1,23 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+shots_*/
+*.log
+
+# Locally generated branding binaries (regenerated from assets/branding/*.svg via `npm run build:ico`)
+assets/icon.ico
+assets/icon.png
+assets/installer-sidebar.bmp
+assets/installer-header.bmp
+assets/branding/_preview.png
+
+# Locally extracted Steam CS2 / Hotline Miami assets (regenerated via `npm run extract:maps` & `npm run extract:sounds`)
+assets/cs2-sounds/
+assets/cs2-maps/
+assets/cs2-icons/
+assets/hm-music/
+assets/pixel-pack/
+
+# Local Hotline Miami 2 mod exports & references (regenerated via `npm run build:hm2`)
+hm2-mod/
+hm2-reference/

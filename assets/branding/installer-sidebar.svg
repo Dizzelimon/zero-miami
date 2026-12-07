@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="656" height="1256" viewBox="0 0 164 314">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#070212"/>
+      <stop offset="52%" stop-color="#1d0938"/>
+      <stop offset="68%" stop-color="#3a0d52"/>
+      <stop offset="100%" stop-color="#080314"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fff07c"/>
+      <stop offset="35%" stop-color="#ffbe0b"/>
+      <stop offset="72%" stop-color="#ff4d6d"/>
+      <stop offset="100%" stop-color="#ff1684"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#ff2e97" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#070212" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="visor" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00d8ff"/>
+      <stop offset="50%" stop-color="#d2fff8"/>
+      <stop offset="100%" stop-color="#00f5d4"/>
+    </linearGradient>
+    <linearGradient id="edgeBar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#00f5d4"/>
+      <stop offset="50%" stop-color="#ff2e97"/>
+      <stop offset="100%" stop-color="#ffbe0b"/>
+    </linearGradient>
+    <mask id="sunMask">
+      <rect width="164" height="314" fill="white"/>
+      <rect x="0" y="142" width="164" height="3" fill="black"/>
+      <rect x="0" y="152" width="164" height="4" fill="black"/>
+      <rect x="0" y="163" width="164" height="5" fill="black"/>
+      <rect x="0" y="176" width="164" height="7" fill="black"/>
+      <rect x="0" y="190" width="164" height="40" fill="black"/>
+    </mask>
+    <filter id="gCyan" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="gPink" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="2.5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="164" height="314" fill="url(#sky)"/>
+  <circle cx="82" cy="144" r="90" fill="url(#glow)"/>
+
+  <!-- Stars -->
+  <g fill="#ffffff" opacity="0.65">
+    <circle cx="22" cy="24" r="1"/>
+    <circle cx="136" cy="30" r="1.2"/>
+    <circle cx="48" cy="46" r="0.8"/>
+    <circle cx="118" cy="56" r="0.9"/>
+    <circle cx="26" cy="74" r="0.9"/>
+    <circle cx="144" cy="82" r="1"/>
+  </g>
+
+  <!-- Sliced Miami Sun -->
+  <circle cx="82" cy="142" r="56" fill="url(#sun)" mask="url(#sunMask)"/>
+
+  <!-- Synthwave perspective grid -->
+  <rect x="0" y="190" width="164" height="124" fill="#0c041c" opacity="0.92"/>
+  <g stroke="#ff2e97" stroke-width="0.9" opacity="0.58">
+    <line x1="82" y1="190" x2="82" y2="314"/>
+    <line x1="66" y1="190" x2="22" y2="314"/>
+    <line x1="98" y1="190" x2="142" y2="314"/>
+    <line x1="48" y1="190" x2="0" y2="270"/>
+    <line x1="116" y1="190" x2="164" y2="270"/>
+  </g>
+  <g stroke="#00f5d4" stroke-width="0.9" opacity="0.45">
+    <line x1="0" y1="204" x2="164" y2="204"/>
+    <line x1="0" y1="222" x2="164" y2="222"/>
+    <line x1="0" y1="246" x2="164" y2="246"/>
+    <line x1="0" y1="278" x2="164" y2="278"/>
+  </g>
+  <line x1="0" y1="190" x2="164" y2="190" stroke="#00f5d4" stroke-width="1.6" filter="url(#gCyan)"/>
+
+  <!-- Hero Tactical Operator Emblem -->
+  <g transform="translate(82, 138) scale(0.32) translate(-256, -240)">
+    <path d="M110 430 L132 374 Q146 352 186 344 L326 344 Q366 352 380 374 L402 430 Z" fill="#110822" stroke="#060210" stroke-width="6"/>
+    <path d="M114 424 L136 376 Q148 356 186 348" fill="none" stroke="#ff2e97" stroke-width="5"/>
+    <path d="M398 424 L376 376 Q364 356 326 348" fill="none" stroke="#00f5d4" stroke-width="5"/>
+    <polygon points="122,208 148,198 152,292 126,282" fill="#150c28" stroke="#ff2e97" stroke-width="5"/>
+    <polygon points="390,208 364,198 360,292 386,282" fill="#150c28" stroke="#00f5d4" stroke-width="5"/>
+    <path d="M142 216 L152 146 L194 106 L256 94 L318 106 L360 146 L370 216 L360 286 L328 344 L256 382 L184 344 L152 286 Z" fill="#140a26" stroke="#060210" stroke-width="6"/>
+    <path d="M254 96 L194 108 L154 147 L144 216 L154 285 L186 342 L228 366" fill="none" stroke="#ff2e97" stroke-width="6"/>
+    <path d="M258 96 L318 108 L358 147 L368 216 L358 285 L326 342 L284 366" fill="none" stroke="#00f5d4" stroke-width="6"/>
+    <polygon points="234,116 278,116 272,158 256,166 240,158" fill="#0d071c" stroke="#00f5d4" stroke-width="4"/>
+    <polygon points="256,126 265,138 256,150 247,138" fill="#ff2e97"/>
+    <polygon points="154,204 232,196 256,214 280,196 358,204 346,270 282,278 256,262 230,278 166,270" fill="#070312"/>
+    <polygon points="164,210 242,222 238,266 176,258" fill="url(#visor)"/>
+    <polygon points="348,210 270,222 274,266 336,258" fill="url(#visor)"/>
+    <polygon points="256,222 264,238 256,252 248,238" fill="#ff2e97"/>
+  </g>
+
+  <!-- Corner HUD brackets around hero -->
+  <g fill="none" stroke-width="2" opacity="0.9">
+    <path d="M20 90 L20 74 L36 74" stroke="#ff2e97"/>
+    <path d="M144 90 L144 74 L128 74" stroke="#00f5d4"/>
+    <path d="M20 192 L20 208 L36 208" stroke="#ff2e97"/>
+    <path d="M144 192 L144 208 L128 208" stroke="#00f5d4"/>
+  </g>
+
+  <!-- Crisp Neon Brand Title -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-weight="900" text-anchor="middle">
+    <text x="80.5" y="252" font-size="22" letter-spacing="2" fill="#ff2e97" opacity="0.9">ZERO</text>
+    <text x="83.5" y="252" font-size="22" letter-spacing="2" fill="#00f5d4" opacity="0.9">ZERO</text>
+    <text x="82" y="252" font-size="22" letter-spacing="2" fill="#ffffff">ZERO</text>
+
+    <text x="80.5" y="275" font-size="22" letter-spacing="2.4" fill="#ff2e97" opacity="0.9">MIAMI</text>
+    <text x="83.5" y="275" font-size="22" letter-spacing="2.4" fill="#00f5d4" opacity="0.9">MIAMI</text>
+    <text x="82" y="275" font-size="22" letter-spacing="2.4" fill="#ffffff">MIAMI</text>
+
+    <text x="82" y="294" font-size="8.5" font-weight="800" letter-spacing="2.2" fill="#ffbe0b">CS2 × HOTLINE</text>
+  </g>
+
+  <!-- Neon right border strip -->
+  <rect x="161" y="0" width="3" height="314" fill="url(#edgeBar)"/>
+</svg>

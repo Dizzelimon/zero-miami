@@ -1,0 +1,47 @@
+name: ZERO MIAMI Windows
+on:
+  pull_request:
+    paths:
+      - 'csharp/**'
+      - 'src/sim/**'
+      - 'tests/csharp-parity.test.mjs'
+      - '.github/workflows/csharp-windows.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-and-package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+      - run: npm run test:csharp
+      - run: npm run build:exe
+      - name: Test the packaged Windows host
+        shell: pwsh
+        run: |
+          $bin = Resolve-Path 'dist/csharp-win/ZeroMiami.exe'
+          & $bin --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged self-test failed' }
+          $process = Start-Process $bin -ArgumentList '--no-browser','--port','44174' -PassThru
+          try {
+            for ($i=0; $i -lt 30; $i++) {
+              try { $page = Invoke-WebRequest 'http://127.0.0.1:44174/' -TimeoutSec 2; break }
+              catch { Start-Sleep -Seconds 1 }
+            }
+            if ($page.StatusCode -ne 200 -or $page.Content -notmatch 'ZERO MIAMI') { throw 'Menu unavailable' }
+            Invoke-WebRequest 'http://127.0.0.1:44174/_framework/blazor.web.js' | Out-Null
+          } finally { Stop-Process -Id $process.Id -ErrorAction SilentlyContinue }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZeroMiami-Pixel3D-Windows-x64
+          path: |
+            dist/csharp-win/ZeroMiami.exe
+            dist/csharp-win/ZeroMiami-LAN.cmd
+            csharp/README.md

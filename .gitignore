@@ -21,3 +21,7 @@ assets/pixel-pack/
 # Local Hotline Miami 2 mod exports & references (regenerated via `npm run build:hm2`)
 hm2-mod/
 hm2-reference/
+
+csharp/bin/
+csharp/obj/
+assets/cs2-materials/

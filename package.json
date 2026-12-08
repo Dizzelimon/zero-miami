@@ -6,16 +6,21 @@
   "main": "electron/main.cjs",
   "description": "ZERO MIAMI (CS2 x Hotline Miami) — tactical top-down 2D shooter",
   "scripts": {
-    "start": "node server.mjs",
-    "start:mp": "node server-mp.mjs",
+    "start": "dotnet run -c Release --project csharp",
+    "start:mp": "dotnet run -c Release --project csharp -- --lan",
     "test": "node --test tests/simulation.test.mjs tests/hm2-mod.test.mjs tests/ui-integrity.test.mjs",
     "extract:maps": "node tools/extract-cs2-maps.mjs",
     "extract:sounds": "node tools/extract-cs2-sounds.mjs",
     "build:hm2": "node tools/build-hm2-mod.mjs",
     "build:ico": "node tools/make-ico.mjs",
     "electron": "electron .",
-    "build:exe": "node tools/make-ico.mjs && node tools/build-exe.mjs",
-    "build:installer": "node tools/make-ico.mjs && node tools/build-exe.mjs && node tools/build-installer.mjs"
+    "build:exe": "dotnet publish csharp -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -o dist/csharp-win",
+    "build:installer": "npm run build:exe && makensis csharp/installer.nsi",
+    "start:legacy": "node server.mjs",
+    "start:mp:legacy": "node server-mp.mjs",
+    "build:exe:legacy": "node tools/make-ico.mjs && node tools/build-exe.mjs",
+    "build:installer:legacy": "node tools/make-ico.mjs && node tools/build-exe.mjs && node tools/build-installer.mjs",
+    "test:csharp": "dotnet run -c Release --project csharp -- --self-test && node --test tests/csharp-parity.test.mjs"
   },
   "devDependencies": {
     "electron": "^45.6.1",

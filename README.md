@@ -1,5 +1,8 @@
 # ZERO MIAMI (CS2 × Hotline Miami)
 
+**Версия на C# с пиксельной 3D-графикой.** Запуск Windows, LAN и импорт локальных материалов CS2 описаны в [csharp/README.md](csharp/README.md).
+
+
 Тактический 2D/2.5D top-down шутер на чистом **JavaScript (ES Modules)**, **HTML5 Canvas 2D**, **Web Audio API**, выделенном **Node.js WebSocket LAN-сервере** и **Electron** (`ZeroChannel.exe` + Windows-установщик `ZeroMiami-Setup.exe`).
 
 ## Основные возможности (v3.0)

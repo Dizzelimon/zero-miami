@@ -1,0 +1,67 @@
+@implements IAsyncDisposable
+@inject SessionServer Server
+@inject IJSRuntime JS
+
+@if(room==null){
+<main class="menu">
+    <header><span class="mark">ZM</span><strong>ZERO MIAMI</strong><span class="rule"></span></header>
+    <section class="menu-body">
+        <nav>
+        @foreach(var tab in tabs){<button class="@(page==tab?"selected":"")" @onclick="()=>page=tab">@tab</button>}
+        </nav>
+        <article>
+        @if(page=="Играть"||page=="Сеть"){
+            <h1>@(page=="Сеть"?"Сетевая игра":"Выбор матча")</h1>
+            <div class="formgrid"><label>Карта<select @bind="map">@foreach(var m in Rules.Maps.Value){<option value="@m["id"].Text">@m["name"].Text</option>}</select></label>
+            <label>Режим<select @bind="mode"><option value="competitive">5×5 Competitive</option><option value="wingman">2×2 Wingman</option><option value="hotline">Hotline Miami</option></select></label>
+            <label>Сторона<select @bind="team"><option>T</option><option>CT</option></select></label>
+            <label>Позывной<input maxlength="16" @bind="name"/></label>
+            @if(mode=="hotline"){<label>Маска<select @bind="mask">@foreach(var m in V.values(Rules.HOTLINE_MASKS)){<option value="@m["id"].Text">@m["name"].Text</option>}</select></label>}
+            <label>Боты<select @bind="difficulty">@foreach(var k in V.entries(Rules.BOT_DIFFICULTIES)){<option value="@k[0].Text">@k[1]["label"].Text</option>}</select></label></div>
+            @if(page=="Сеть"){
+                @if(Server.Lan){<label>Код комнаты<input maxlength="8" @bind="code" placeholder="Для подключения к другу"/></label>
+                <button class="launch" @onclick="()=>Join(true)">@(string.IsNullOrWhiteSpace(code)?"Создать комнату":"Подключиться")</button>}
+                else{<p>Для игры по сети запусти «ZeroMiami-LAN.cmd». Друг открывает указанный адрес в браузере и вводит код комнаты.</p>}
+            }else{<button class="launch" @onclick="()=>Join(false)">Начать матч <b aria-hidden="true">›</b></button>}
+        }else if(page=="Инвентарь"){
+            <h1>Инвентарь</h1>
+            <div class="formgrid"><label>Сторона<select @bind="team"><option>T</option><option>CT</option></select></label><label>Покрытие<select @bind="skin">@foreach(var s in Rules.WEAPON_SKINS){<option value="@s["id"].Text">@s["name"].Text</option>}</select></label></div>
+            <div class="armory">
+            @foreach(var group in V.values(Rules.CS2_LOADOUT_SLOTS[team])){foreach(var item in group){
+                var key=item["key"].Text;var current=loadout[team][key].Text;
+                <label class="gun"><WeaponIcon Id="@current" Skin="@skin"/><select value="@current" @onchange="e=>loadout[team][key]=e.Value.ToString()">
+                @foreach(var id in item["options"]){<option value="@id.Text">@Rules.CS2_WEAPONS[id]["name"].Text</option>}</select><small>StatTrak™ · @kills.GetValueOrDefault(current)</small></label>
+            }}</div>
+        }else if(page=="Редактор"){
+            <h1>Редактор карт</h1><MapEditor @key="map" MapId="@map" Changed="m=>map=m"/>
+        }else{
+            <h1>Настройки</h1>
+            <label>Громкость звука<input type="range" min="0" max="100" @bind="volume"/></label>
+            <label>Музыка<input type="range" min="0" max="100" @bind="music"/></label>
+            <label>Наклон камеры, °<input type="range" min="3" max="14" @bind="pitch"/>@pitch°</label>
+            <label>Цвет прицела<input type="color" @bind="crosshair"/></label>
+            <button @onclick="Save">Сохранить</button>
+        }
+        @if(error.Length>0){<p role="alert">@error</p>}
+        </article>
+    </section>
+</main>
+}else{
+<main class="game" style="@("--reticle:"+crosshair)">
+    <div class="viewport" id="viewport"><canvas id="scene" width="512" height="288"></canvas><i id="reticle"></i></div>
+    @if(hud.Present){
+    <section class="top"><strong>@hud["map"].Text</strong> <span>@hud["location"].Text</span><b>@hud["score"]["CT"].Text <em>:</em> @hud["score"]["T"].Text</b><time>@Clock(hud["time"].Int)</time></section>
+    <aside class="feed">@foreach(var k in hud["feed"]){<div>@k["killer"].Text <small>@k["weaponId"].Text</small> @k["victim"].Text</div>}</aside>
+    <footer class="status"><b>@hud["hp"].Text <small>ОЗ</small></b><b>@hud["armor"].Text <small>БРОНЯ</small></b><b>$@hud["money"].Text</b><span>@WeaponName(hud["weapon"])</span><b>@hud["ammo"].Text / @hud["reserve"].Text</b></footer>
+    <div class="hint">@Hint() @foreach(var hit in hud["report"]){<small> · @hit["name"].Text −@hit["damage"].Text ОЗ</small>}</div>
+    @if(chats.Count>0){<div class="chatlog">@foreach(var line in chats){<div>@line</div>}</div>}
+    @if(panel=="чат"){<form class="overlay" @onsubmit="SubmitChat" @onsubmit:preventDefault><label>Чат<input @bind="chat" maxlength="120" autofocus/></label><button>Отправить</button><button type="button" @onclick="Close">Закрыть</button></form>}
+    @if(hud["lobby"].Truth){<div class="overlay"><h2>Комната @hud["code"].Text</h2>@foreach(var p in hud["players"]){<p>@p["name"].Text · @(p["ready"].Truth?"готов":"в лобби")</p>}<button @onclick='()=>Op("ready")'>Готовность</button>@if(hud["host"].Truth){<button @onclick='()=>Op("start")'>Начать матч</button>}<button @onclick="Leave">Выйти</button></div>}
+    @if(panel=="меню"){<section class="overlay"><h2>Меню матча</h2><button @onclick="Close">Продолжить</button><button @onclick="Leave">В главное меню</button></section>}
+    @if(panel=="закуп"){<section class="overlay shop"><h2>Закупка <small>$@hud["money"].Text</small></h2><button @onclick="Close">Закрыть · B</button><div class="items">
+        @foreach(var item in Shop()){<button @onclick='()=>Cmd("BUY_ITEM","itemId",item["id"].Text)'><WeaponIcon Id="@item["id"].Text" Skin="@skin"/>@item["name"].Text <small>$@item["price"].Text</small></button>}
+        </div></section>}
+    @if(panel=="счёт"){<section class="overlay"><h2>Таблица матча</h2>@foreach(var side in new[]{"CT","T"}){<h3>@side</h3><table><thead><tr><th>Игрок</th><th>У</th><th>С</th><th>П</th></tr></thead><tbody>@foreach(var a in hud["board"][side]){<tr><td>@a["name"].Text</td><td>@a["kills"].Text</td><td>@a["deaths"].Text</td><td>@a["assists"].Text</td></tr>}</tbody></table>}</section>}
+    }
+</main>
+}

@@ -1,0 +1,16 @@
+@if(paths.TryGetValue(Id,out var path)){
+<svg class="weapon" viewBox="0 0 84 32" aria-hidden="true">
+    <defs><clipPath id="@clip"><path d="@path" clip-rule="evenodd"/></clipPath></defs>
+    <path d="@path" fill-rule="evenodd" fill="@Tint" stroke="#1c222a" stroke-width="1"/>
+    <g clip-path="@("url(#"+clip+")")"><path fill="@Accent" d="M0 15h31v17H0z"/><path fill="#242c33" d="M30 10h10v2H30z M48 9h1v7h-1z M51 9h1v7h-1z M54 9h1v7h-1z"/><path stroke="#d2d9d8" stroke-width=".55" d="M22 9.5h34 M52 12h27"/></g>
+</svg>
+}
+@code{
+    [Parameter] public string Id{get;set;}="";
+    [Parameter] public string Skin{get;set;}="default";
+    static readonly Dictionary<string,string> paths=System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(Rules.Resource("Data.profiles.json"));
+    readonly string clip="gun"+Guid.NewGuid().ToString("N");
+    V Finish=>Rules.WEAPON_SKINS.FirstOrDefault(s=>s["id"]==Skin)??V.U;
+    string Tint=>Finish["primary"].Present?Finish["primary"].Text:"#7c8990";
+    string Accent=>Finish["accent"].Present?Finish["accent"].Text:"#866b57";
+}

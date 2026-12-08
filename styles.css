@@ -531,18 +531,6 @@ body {
   overflow: hidden;
 }
 
-.showcase-bg-sun {
-  position: absolute;
-  width: 210px;
-  height: 210px;
-  border-radius: 50%;
-  left: 50%;
-  top: 48%;
-  transform: translate(-50%, -50%);
-  background: linear-gradient(180deg, rgba(255, 190, 11, 0.36) 0%, rgba(255, 46, 151, 0.25) 60%, transparent 100%);
-  pointer-events: none;
-}
-
 .showcase-header {
   position: relative;
   z-index: 2;
@@ -1565,7 +1553,8 @@ code {
 }
 
 .map-choice-grid {
-  max-height: 136px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-height: none;
   overflow-y: auto;
   padding-right: 3px;
 }
@@ -2323,4 +2312,75 @@ code {
 
 .hidden {
   display: none !important;
+}
+
+/* Key art is composited separately from the scrolling grid and menu controls. */
+.overlay-menu::before,
+.showcase-stage::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: -3%;
+  background: url('assets/menu/miami-dusk.webp') center / cover;
+  filter: blur(2px);
+  opacity: 0.26;
+  animation: miami-drift 26s ease-in-out infinite alternate;
+}
+.overlay-menu::before { z-index: 1; }
+.showcase-stage::before { opacity: 0.32; background-position: 20% center; }
+@keyframes miami-drift {
+  from { transform: translateX(-0.8%) scale(1.015); }
+  to { transform: translateX(0.8%) scale(1.045); }
+}
+.cs2-topbar {
+  background: linear-gradient(100deg, #1a1928dc, #201828c0 64%, #18172699);
+  border-block: 1px solid #998b964f;
+  padding: 8px 14px;
+  box-shadow: 0 8px 24px #07091275;
+}
+.cs2-nav-tabs { gap: clamp(3px, 0.55vw, 9px); }
+.cs2-tab {
+  min-height: 40px;
+  padding: 8px clamp(10px, 1.35vw, 23px);
+  font-size: clamp(12px, 1.05vw, 15px);
+  background: linear-gradient(160deg, #39333d, #1d1c29);
+  border-color: #77667480;
+  border-bottom: 3px solid #151320;
+}
+.cs2-tab.active {
+  background: linear-gradient(135deg, #806143, #4d3734);
+  border-color: #f7bc77a3;
+  border-bottom-color: #ffc487;
+  box-shadow: inset 0 1px #ffe0ae77, 0 3px 10px #0c091d70;
+}
+.cs2-tab:focus-visible, .choice-btn:focus-visible, .btn-go-cs2:focus-visible {
+  outline: 2px solid #ffe0a9;
+  outline-offset: 2px;
+}
+.choice-btn.map-pick-btn {
+  flex-direction: row;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 9px;
+}
+.map-pick-text strong { font-size: 13px; }
+.btn-go-cs2 {
+  min-height: 48px;
+  background: linear-gradient(165deg, #98f3d7, #4ec9ab 63%, #35aa8c);
+  border-bottom: 3px solid #227561;
+  box-shadow: inset 0 1px #d6fff4, 0 5px 12px #061c2477;
+}
+.loadout-slot-body img { width: 96px; height: auto; image-rendering: auto; }
+@media (prefers-reduced-motion: reduce) {
+  .overlay-menu::before, .showcase-stage::before { animation: none; }
+}
+
+#loadout-preview { width: clamp(120px, 14vw, 189px); height: auto; object-fit: contain; }
+#pane-play .mode-btn, #pane-play .side-t, #pane-play .side-ct { min-height: 40px; justify-content: center; }
+#pane-play .mode-btn { font-size: 14px; }
+.map-pick-text { overflow-wrap: anywhere; }
+@media (max-width: 1000px) {
+  .lobby-radar-frame { width: 84px; height: 104px; }
+  .map-pick-btn .hm-map-badge-sm { width: 16px; height: 16px; }
+  .lobby-card { overflow-y: auto; min-height: 0; }
 }

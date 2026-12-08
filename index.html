@@ -99,9 +99,8 @@
               <div class="play-layout">
                 <div class="showcase-col">
                   <div class="showcase-stage volumetric-card">
-                    <div class="showcase-bg-sun"></div>
                     <div class="showcase-header">
-                      <span class="neon-badge" id="showcase-side-badge">TERRORISTS</span>
+                      <span class="neon-badge" id="showcase-side-badge">ТЕРРОРИСТЫ</span>
                       <div class="showcase-map-identity">
                         <img class="hm-map-badge-lg" id="showcase-map-icon" src="assets/cs2-icons/de_mirage.svg" alt="Map emblem" />
                         <span class="showcase-map-tag" id="showcase-map-badge">DE_MIRAGE</span>
@@ -168,10 +167,10 @@
                     <div class="selector-label">СТОРОНА</div>
                     <div class="choice-row">
                       <button class="choice-btn side-t selected" id="btn-side-t" type="button">
-                        <strong>TERRORISTS</strong>
+                        <strong>ТЕРРОРИСТЫ</strong>
                       </button>
                       <button class="choice-btn side-ct" id="btn-side-ct" type="button">
-                        <strong>COUNTER-T</strong>
+                        <strong>СПЕЦНАЗ</strong>
                       </button>
                     </div>
                   </div>
@@ -189,11 +188,12 @@
             <div class="cs2-pane hidden" id="pane-loadout">
               <div class="loadout-topbar">
                 <div class="loadout-side-switch">
-                  <button class="choice-btn side-t selected" id="btn-loadout-t" type="button"><strong>TERRORISTS</strong></button>
-                  <button class="choice-btn side-ct" id="btn-loadout-ct" type="button"><strong>COUNTER-T</strong></button>
+                  <button class="choice-btn side-t selected" id="btn-loadout-t" type="button"><strong>ТЕРРОРИСТЫ</strong></button>
+                  <button class="choice-btn side-ct" id="btn-loadout-ct" type="button"><strong>СПЕЦНАЗ</strong></button>
                 </div>
                 <div class="loadout-inspect-bar" id="loadout-inspect-bar">
-                  <strong id="loadout-sel-name">AK-47</strong>
+                  <img id="loadout-preview" width="189" height="72" alt="" />
+                  <select class="hm-select" id="loadout-sel-name" aria-label="Осмотреть оружие"></select>
                   <div class="skin-strip" id="loadout-skin-strip"></div>
                   <button class="btn-secondary btn-xs" id="btn-loadout-stattrak" type="button">StatTrak: ВЫКЛ</button>
                   <button class="hud-btn" id="btn-loadout-sound" type="button" title="Звук выстрела">▶</button>
@@ -295,7 +295,7 @@
               <div class="editor-shell">
                 <div class="editor-toolbar">
                   <select class="hm-select" id="editor-map-select"></select>
-                  <button class="btn-secondary btn-xs" id="btn-editor-layer" type="button">Этаж: Верх</button>
+                  <button class="btn-secondary btn-xs" id="btn-editor-layer" type="button">Основной уровень</button>
                   <select class="hm-select" id="editor-brush-size">
                     <option value="1">Кисть 1×1</option>
                     <option value="2">Кисть 2×2</option>
@@ -502,7 +502,7 @@
             <div class="sb-teams">
               <div class="sb-team-block sb-t">
                 <div class="sb-team-head">
-                  <span>TERRORISTS</span>
+                  <span>ТЕРРОРИСТЫ</span>
                   <span>K</span>
                   <span>D</span>
                   <span>A</span>

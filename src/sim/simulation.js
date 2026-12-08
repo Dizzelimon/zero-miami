@@ -30,6 +30,7 @@ import {
   hasLineOfSight,
   isSolidTile,
   moveCircleWithCollisions,
+  passageFrom,
   raycastWalls,
   segmentIntersectsCircle,
   tileKey,
@@ -168,7 +169,6 @@ function createActor({ id, name, team, isPlayer, spawn, economy, loadout = null,
     x: spawn.x,
     y: spawn.y,
     layer: spawn.layer || 0,
-    portalCooldown: 0,
     stunTimer: 0,
     downedTimer: 0,
     corpseVx: 0,
@@ -197,6 +197,9 @@ function createActor({ id, name, team, isPlayer, spawn, economy, loadout = null,
     grenades: economy?.grenades ? { ...economy.grenades } : createEmptyGrenades(),
     activeGrenadeType: null,
     triggerReleased: true,
+    gaitPhase: 0,
+    gaitSpeed: 0,
+    moveHeading: 0,
     animState: 'idle',
     animTime: 0,
     fireAnimTimer: 0,
@@ -1631,45 +1634,35 @@ export function interactDoor(state, actor, door, { kick = false } = {}) {
   return true;
 }
 
-function checkFloorPortals(state, actor) {
-  if (!actor || !actor.alive || actor.portalCooldown > 0) return false;
-  const portals = state.map.floorPortals;
-  if (!portals || portals.length === 0) return false;
-  const curLayer = actor.layer || 0;
-
-  for (const fp of portals) {
-    // Check forward entry (fromLayer -> toLayer)
-    if (curLayer === fp.fromLayer && Math.hypot(actor.x - fp.x, actor.y - fp.y) <= (fp.radius || 24)) {
-      actor.layer = fp.toLayer;
-      actor.x = fp.destX;
-      actor.y = fp.destY;
-      actor.portalCooldown = 0.72;
-      emitEvent(state, 'layer_change', {
-        actorId: actor.id,
-        isPlayer: actor.id === state.controlledActorId,
-        layer: actor.layer,
-        portalName: fp.name,
-        x: actor.x,
-        y: actor.y,
-      });
-      return true;
+function checkFloorPortals(state, actor, prevX, prevY) {
+  for (const p of state.map.floorPortals || []) {
+    const side = passageFrom(p, actor.layer || 0);
+    if (!side) continue;
+    let x = actor.x, y = actor.y;
+    if (p.direction) {
+      const dx = side.destX - side.x, dy = side.destY - side.y;
+      const length = Math.hypot(dx, dy);
+      if (!length) continue;
+      const midX = (side.x + side.destX) / 2, midY = (side.y + side.destY) / 2;
+      const oldDepth = (prevX - midX) * dx + (prevY - midY) * dy;
+      const depth = (x - midX) * dx + (y - midY) * dy;
+      if (oldDepth > 0 || depth <= 0) continue;
+      const fraction = -oldDepth / (depth - oldDepth);
+      const crossX = prevX + (x - prevX) * fraction;
+      const crossY = prevY + (y - prevY) * fraction;
+      if (Math.abs((crossX - midX) * dy - (crossY - midY) * dx) > length * p.halfWidth) continue;
+    } else {
+      // V3 editor portals may connect distant coordinates. Trigger on entry only.
+      const r = p.radius || 24;
+      if (Math.hypot(x - side.x, y - side.y) > r || Math.hypot(prevX - side.x, prevY - side.y) <= r) continue;
+      x = side.destX;
+      y = side.destY;
     }
-    // Check reverse entry (toLayer -> fromLayer)
-    if (curLayer === fp.toLayer && Math.hypot(actor.x - fp.destX, actor.y - fp.destY) <= (fp.radius || 24)) {
-      actor.layer = fp.fromLayer;
-      actor.x = fp.x;
-      actor.y = fp.y;
-      actor.portalCooldown = 0.72;
-      emitEvent(state, 'layer_change', {
-        actorId: actor.id,
-        isPlayer: actor.id === state.controlledActorId,
-        layer: actor.layer,
-        portalName: fp.name,
-        x: actor.x,
-        y: actor.y,
-      });
-      return true;
-    }
+    if (circleHitsSolid(state.map, x, y, actor.radius, side.targetLayer, state.dynWorld)) continue;
+    Object.assign(actor, { x, y, layer: side.targetLayer });
+    emitEvent(state, 'layer_change', { actorId: actor.id, isPlayer: actor.id === state.controlledActorId,
+      layer: actor.layer, portalName: p.name, x, y });
+    return true;
   }
   return false;
 }
@@ -3099,7 +3092,6 @@ function tickActorWeapons(state, actor, dt) {
   if (actor.fireAnimTimer > 0) actor.fireAnimTimer = Math.max(0, actor.fireAnimTimer - dt);
   if (actor.hitFlashTimer > 0) actor.hitFlashTimer = Math.max(0, actor.hitFlashTimer - dt);
   if (actor.noiseTimer > 0) actor.noiseTimer = Math.max(0, actor.noiseTimer - dt);
-  if (actor.portalCooldown > 0) actor.portalCooldown = Math.max(0, actor.portalCooldown - dt);
   if (actor.stunTimer > 0) actor.stunTimer = Math.max(0, actor.stunTimer - dt);
   if (actor.blindTimer > 0 && actor.isHumanControlled) {
     actor.blindTimer = Math.max(0, actor.blindTimer - dt);
@@ -3197,9 +3189,20 @@ function handleLockOrPing(state, worldX, worldY, p) {
   emitEvent(state, 'team_ping', { x: worldX, y: worldY, callout });
 }
 
+// Stride follows displacement after collision resolution, including strafing and backing up.
+function recordStride(actor, prevX, prevY, dt) {
+  const dx = actor.x - prevX, dy = actor.y - prevY;
+  const distance = Math.hypot(dx, dy);
+  actor.gaitSpeed = Math.min(1, distance / (dt * COMBAT_CONFIG.playerBaseSpeed));
+  if (distance < 0.01) return;
+  actor.moveHeading = Math.atan2(dy, dx);
+  actor.gaitPhase = ((actor.gaitPhase || 0) + distance * Math.PI / 30) % (Math.PI * 2);
+}
+
 function updateSingleHumanActor(state, p, inp, dt, isLocalCtrl) {
   if (!p || !p.alive) return;
 
+  p.gaitSpeed = 0;
   tickActorWeapons(state, p, dt);
   const pLayer = p.layer || 0;
 
@@ -3283,7 +3286,8 @@ function updateSingleHumanActor(state, p, inp, dt, isLocalCtrl) {
     }
 
     // Check multi-layer stairs / Underpass portals!
-    checkFloorPortals(state, p);
+    recordStride(p, prevX, prevY, dt);
+    checkFloorPortals(state, p, prevX, prevY);
   }
 
   if (inp.reload) {
@@ -3611,14 +3615,15 @@ function moveBotTowardPoint(state, bot, tx, ty, speed, dt) {
       });
     }
   }
-  checkFloorPortals(state, bot);
+  recordStride(bot, prevX, prevY, dt);
+  checkFloorPortals(state, bot, prevX, prevY);
   return dist <= step + 5;
 }
 
 function moveBotAlongPath(state, bot, gx, gy, speed, dt, goalLayer = bot.layer || 0) {
   const bLayer = bot.layer || 0;
   bot.pathRecalcTimer -= dt;
-  if (bot.path.length === 0 || bot.pathRecalcTimer <= 0) {
+  if (bot.path.length === 0 || (bot.pathRecalcTimer <= 0 && !bot.path[bot.pathIndex]?.portalId)) {
     bot.path = findGridPath(state.map, bot.x, bot.y, gx, gy, bot.radius, bLayer, goalLayer);
     bot.pathIndex = 0;
     bot.pathRecalcTimer = 0.72 + state.rng() * 0.25;
@@ -3626,19 +3631,15 @@ function moveBotAlongPath(state, bot, gx, gy, speed, dt, goalLayer = bot.layer |
   if (bot.path.length === 0) return false;
 
   const wp = bot.path[bot.pathIndex];
-  // If waypoint is a cross-floor portal and we reached it, transition cleanly!
-  if (wp.portalId && (bot.layer || 0) === wp.layer && Math.hypot(bot.x - wp.x, bot.y - wp.y) <= 28) {
-    bot.layer = wp.targetLayer;
-    bot.x = wp.destX;
-    bot.y = wp.destY;
-    bot.portalCooldown = 0.7;
-    if (bot.pathIndex < bot.path.length - 1) bot.pathIndex += 1;
-    return false;
-  }
-
+  const crossing = wp.portalId && bLayer === wp.layer;
   const prevX = bot.x;
   const prevY = bot.y;
-  const reached = moveBotTowardPoint(state, bot, wp.x, wp.y, speed, dt);
+  const reached = moveBotTowardPoint(state, bot, crossing ? wp.destX : wp.x, crossing ? wp.destY : wp.y, speed, dt);
+  if (bot.layer !== bLayer) {
+    bot.path = [];
+    bot.pathIndex = 0;
+    return false;
+  }
 
   // Stuck detection & automatic unstick recovery
   const movedFrame = Math.hypot(bot.x - prevX, bot.y - prevY);
@@ -3904,6 +3905,7 @@ function updateBots(state, dt) {
       continue;
     }
 
+    bot.gaitSpeed = 0;
     tickActorWeapons(state, bot, dt);
     if (bot.radarRevealTimer > 0) bot.radarRevealTimer = Math.max(0, bot.radarRevealTimer - dt);
     if (bot.utilityCooldown > 0) bot.utilityCooldown = Math.max(0, bot.utilityCooldown - dt);
@@ -4630,6 +4632,9 @@ export function createCompactNetSnapshot(state) {
         burstMode: w ? Boolean(w.burstMode) : false,
         downedTimer: Number((a.downedTimer || 0).toFixed(2)),
         grenades: { ...a.grenades },
+        gaitPhase: Number(a.gaitPhase.toFixed(2)),
+        gaitSpeed: Number(a.gaitSpeed.toFixed(2)),
+        moveHeading: Number(a.moveHeading.toFixed(2)),
         animState: a.animState,
         animTime: Number(a.animTime.toFixed(2)),
         recoilKick: Number(a.recoilKick.toFixed(2)),

@@ -11,10 +11,12 @@ function loadImage(src) {
 
 export async function loadPixelPackAssets() {
   const res = await fetch(`${PACK_BASE}/atlas.json`);
-  if (!res.ok) {
+  if (!res.ok && res.status !== 404) {
     throw new Error(`Не удалось загрузить atlas.json (${res.status})`);
   }
-  const atlas = await res.json();
+  const atlas = res.ok ? await res.json() : {
+    tiles: {}, items: { entries: {} }, actors: { entries: {} }, effects: { smoke: { frames: [] } },
+  };
 
   const imageMap = new Map();
   const mapTextures = new Map();
@@ -29,7 +31,7 @@ export async function loadPixelPackAssets() {
   }
 
   await Promise.all(
-    Array.from(pathsToLoad).map(async (relPath) => {
+    Array.from(pathsToLoad).filter(Boolean).map(async (relPath) => {
       const img = await loadImage(`${PACK_BASE}/${relPath}`);
       imageMap.set(relPath, img);
     })
@@ -94,8 +96,33 @@ export async function loadPixelPackAssets() {
     return rec;
   }
 
+  const radarCache = new WeakMap();
+  function getRadarCanvas(map, layer = 0) {
+    let cached = radarCache.get(map);
+    if (!cached || cached.version !== map.editVersion) {
+      cached = { version: map.editVersion, layers: [] };
+      radarCache.set(map, cached);
+    }
+    if (cached.layers[layer]) return cached.layers[layer];
+    const canvas = document.createElement('canvas');
+    canvas.width = map.cols;
+    canvas.height = map.rows;
+    const ctx = canvas.getContext('2d');
+    const tiles = layer === 1 && map.lowerTiles ? map.lowerTiles : map.tiles;
+    const palette = ['#657582', '#141722', '#9a8664', '#ac9270', '#80abb6', '#899bac', '#d5b58b', '#809086'];
+    for (let y = 0; y < map.rows; y++) {
+      for (let x = 0; x < map.cols; x++) {
+        ctx.fillStyle = palette[tiles[y][x]];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    cached.layers[layer] = canvas;
+    return canvas;
+  }
+
   return {
     atlas,
+    getRadarCanvas,
     images: imageMap,
     terrainImg: imageMap.get(atlas.tiles.atlas),
     itemsFxImg: imageMap.get(atlas.items.atlas),

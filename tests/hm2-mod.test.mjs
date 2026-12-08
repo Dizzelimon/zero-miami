@@ -3,25 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT = path.resolve(__dirname, '..');
-
-const PROJECT_LEVELS = [
-  { dir: path.join(ROOT, 'hm2-mod', 'single', 'zero-channel-relay-07'), floors: 2, title: 'ZERO CHANNEL RELAY 07' },
-  { dir: path.join(ROOT, 'hm2-mod', 'single', 'zero-channel-substation-09'), floors: 1, title: 'ZERO CHANNEL SUB 09' },
-];
-
-const STEAM_MY_GAMES = path.join(
-  process.env.USERPROFILE || os.homedir(),
-  'Documents',
-  'My Games',
-  'HotlineMiami2',
-  'Levels',
-  'single'
-);
+import { buildLevels } from '../tools/build-hm2-mod.mjs';
 
 async function validateLevelDir(levelDir, expectedFloors, expectedTitle) {
   const hlmRaw = await fs.readFile(path.join(levelDir, 'level.hlm'), 'utf8');
@@ -61,10 +43,13 @@ async function validateLevelDir(levelDir, expectedFloors, expectedTitle) {
   }
 }
 
-test('HM2 mod levels exist and match format specification in both project and My Games', async () => {
-  for (const lvl of PROJECT_LEVELS) {
-    await validateLevelDir(lvl.dir, lvl.floors, lvl.title);
-    const installedDir = path.join(STEAM_MY_GAMES, path.basename(lvl.dir));
-    await validateLevelDir(installedDir, lvl.floors, lvl.title);
+test('HM2 export produces valid project and installation copies', async (t) => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'zero-miami-hm2-'));
+  t.after(() => fs.rm(tmp, { recursive: true, force: true }));
+  const destinations = ['project', 'install'].map(dir => path.join(tmp, dir));
+  await buildLevels(...destinations);
+  for (const dir of destinations) {
+    await validateLevelDir(path.join(dir, 'zero-channel-relay-07'), 2, 'ZERO CHANNEL RELAY 07');
+    await validateLevelDir(path.join(dir, 'zero-channel-substation-09'), 1, 'ZERO CHANNEL SUB 09');
   }
 });

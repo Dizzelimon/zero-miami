@@ -587,37 +587,63 @@ function smoothPath(map, startX, startY, rawPath, bodyRadius, layer = 0) {
   return out;
 }
 
-export function findGridPath(map, startX, startY, goalX, goalY, bodyRadius = 7.5, layer = 0, goalLayer = layer) {
-  // Multi-layer routing (e.g. Nuke Upper <-> Lower, Vertigo Lower <-> Upper, Mirage Underpass)
-  if (layer !== goalLayer && map.floorPortals && map.floorPortals.length > 0) {
-    let bestCombined = [];
-    let bestLen = Infinity;
-    for (const fp of map.floorPortals) {
-      let enterX, enterY, exitX, exitY;
-      if (fp.fromLayer === layer && fp.toLayer === goalLayer) {
-        enterX = fp.x; enterY = fp.y; exitX = fp.destX; exitY = fp.destY;
-      } else if (fp.toLayer === layer && fp.fromLayer === goalLayer) {
-        enterX = fp.destX; enterY = fp.destY; exitX = fp.x; exitY = fp.y;
-      } else {
-        continue;
-      }
-      const leg1 = findGridPath(map, startX, startY, enterX, enterY, bodyRadius, layer, layer);
-      if (leg1.length === 0) continue;
-      const leg2 = findGridPath(map, exitX, exitY, goalX, goalY, bodyRadius, goalLayer, goalLayer);
-      if (leg2.length === 0) continue;
-      const totalApprox = leg1.length + leg2.length;
-      if (totalApprox < bestLen) {
-        bestLen = totalApprox;
-        bestCombined = [
-          ...leg1.map((p) => ({ ...p, layer })),
-          { x: enterX, y: enterY, layer, portalId: fp.id, targetLayer: goalLayer, destX: exitX, destY: exitY },
-          ...leg2.map((p) => ({ ...p, layer: goalLayer })),
-        ];
-      }
-    }
-    return bestCombined;
-  }
+// A passage consists of two approaches. A one-way balcony only has an outward edge.
+export function passageFrom(p, layer) {
+  if (layer === p.fromLayer) return { x: p.x, y: p.y, destX: p.destX, destY: p.destY, layer, targetLayer: p.toLayer };
+  if (layer !== p.toLayer || p.direction === 'drop') return null;
+  return { x: p.destX, y: p.destY, destX: p.x, destY: p.y, layer, targetLayer: p.fromLayer };
+}
 
+function routeLength(x, y, points) {
+  let length = 0;
+  for (const p of points) {
+    length += Math.hypot(x - p.x, y - p.y);
+    x = p.x;
+    y = p.y;
+  }
+  return length;
+}
+
+export function findGridPath(map, startX, startY, goalX, goalY, bodyRadius = 7.5, layer = 0, goalLayer = layer) {
+  const direct = (x, y, gx, gy, floor) => findFloorPath(map, x, y, gx, gy, bodyRadius, floor);
+  if (layer === goalLayer) {
+    const path = direct(startX, startY, goalX, goalY, layer);
+    if (path.length) return path;
+  }
+  // Dijkstra over landings, with same-floor A* for each leg. Separate upstairs
+  // rooms may share a layer and require a trip through the ground floor.
+  const queue = [{ x: startX, y: startY, layer, cost: 0, path: [] }];
+  const costs = new Map();
+  let best = Infinity, result = [];
+  while (queue.length) {
+    queue.sort((a, b) => b.cost - a.cost);
+    const node = queue.pop();
+    if (node.cost >= best || node.cost > (costs.get(node.key) ?? Infinity)) continue;
+    if (node.layer === goalLayer) {
+      const leg = direct(node.x, node.y, goalX, goalY, goalLayer);
+      const cost = node.cost + routeLength(node.x, node.y, leg);
+      if (leg.length && cost < best) { best = cost; result = [...node.path, ...leg]; }
+    }
+    for (const p of map.floorPortals || []) {
+      const side = passageFrom(p, node.layer);
+      if (!side || node.arrived === p.id) continue;
+      const key = p.id + ':' + side.targetLayer;
+      const bound = node.cost + Math.hypot(node.x - side.x, node.y - side.y) +
+        Math.hypot(side.destX - side.x, side.destY - side.y);
+      if (bound >= best || bound >= (costs.get(key) ?? Infinity)) continue;
+      const leg = direct(node.x, node.y, side.x, side.y, node.layer);
+      if (!leg.length) continue;
+      const cost = node.cost + routeLength(node.x, node.y, leg) + Math.hypot(side.destX - side.x, side.destY - side.y);
+      if (cost >= (costs.get(key) ?? Infinity)) continue;
+      costs.set(key, cost);
+      queue.push({ key, cost, x: side.destX, y: side.destY, layer: side.targetLayer, arrived: p.id,
+        path: [...node.path, ...leg, { ...side, portalId: p.id }] });
+    }
+  }
+  return result;
+}
+
+function findFloorPath(map, startX, startY, goalX, goalY, bodyRadius, layer) {
   const ts = map.tileSize;
   const cols = map.cols;
   const rows = map.rows;

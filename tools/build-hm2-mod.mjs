@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -481,19 +481,19 @@ async function writeLevelToDir(baseDir, spec, files) {
   return targetDir;
 }
 
-async function main() {
+export async function buildLevels(projectDir = PROJECT_HM2_DIR, installDir = MY_GAMES_HM2_DIR) {
   const specs = [buildRelay07Hm2Spec(), buildSubstation09Hm2Spec()];
   for (const spec of specs) {
     const files = serializeLevel(spec);
-    const projOut = await writeLevelToDir(PROJECT_HM2_DIR, spec, files);
-    const steamOut = await writeLevelToDir(MY_GAMES_HM2_DIR, spec, files);
+    const projOut = await writeLevelToDir(projectDir, spec, files);
+    const steamOut = await writeLevelToDir(installDir, spec, files);
     console.log(`Built HM2 level '${spec.name}':`);
     console.log(`  Project copy: ${projOut}`);
     console.log(`  HM2 Steam folder: ${steamOut}`);
   }
 }
 
-main().catch((err) => {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) buildLevels().catch((err) => {
   console.error(err);
   process.exit(1);
 });

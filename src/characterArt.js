@@ -101,6 +101,9 @@ export function drawCS2Character(
     alive = true,
     animState = 'idle',
     animTime = 0,
+    gaitPhase = animTime * 11.5,
+    gaitSpeed = animState === 'walk' ? 0.8 : 0,
+    strideAngle = 0,
     weaponCfg = null,
     weaponSkin = 'default',
     maskId = null,
@@ -118,7 +121,7 @@ export function drawCS2Character(
   const isTwoHandLong = wKind === 'rifle' || wKind === 'sniper' || wKind === 'smg' || wKind === 'shotgun' || wKind === 'lmg';
   const isDual = wKind === 'dual';
   const isKnife = wKind === 'knife';
-  const stride = alive && animState === 'walk' ? Math.sin(animTime * 11.5) * 4.2 : 0;
+  const stride = Math.sin(gaitPhase) * gaitSpeed;
   const reloadWave = alive && animState === 'reload' ? Math.sin(animTime * 9.5) * 3.2 : 0;
   const kick = Math.min(3.4, recoilKick || 0);
 
@@ -177,16 +180,29 @@ export function drawCS2Character(
   ctx.ellipse(-0.5, 1.2, 10.5, 11.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 2. Animated tactical boots beneath torso
-  ctx.fillStyle = pal.boot;
-  ctx.strokeStyle = '#07080c';
-  ctx.lineWidth = 1;
-  drawRoundedRect(ctx, -2.5 + stride, -7.2, 6.2, 3.5, 1.4);
-  ctx.fill();
-  ctx.stroke();
-  drawRoundedRect(ctx, -2.5 - stride, 3.7, 6.2, 3.5, 1.4);
-  ctx.fill();
-  ctx.stroke();
+  // Boots plant alternately. Kneepads follow the ankle through a shorter arc.
+  for (const side of [-1, 1]) {
+    const reach = side * stride * 6.8;
+    const lift = Math.max(0, side * Math.cos(gaitPhase)) * gaitSpeed;
+    const dx = Math.cos(strideAngle) * reach;
+    const dy = Math.sin(strideAngle) * reach;
+    ctx.save();
+    ctx.translate(-2 + dx, side * 5.7 + dy * 0.66);
+    ctx.rotate(side * (0.09 + lift * 0.18));
+    ctx.fillStyle = pal.boot;
+    ctx.strokeStyle = '#080a11';
+    ctx.lineWidth = 1.1;
+    drawRoundedRect(ctx, -4, -2.1, 8 + lift, 4.2, 1.7);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pal.uniformDark;
+    ctx.fillRect(0.5, -1.5, 1.3, 3);
+    ctx.restore();
+    ctx.fillStyle = pal.uniformDark;
+    drawRoundedRect(ctx, -4.5 + dx * 0.45, side * 5.7 + dy * 0.32 - 2.2, 6.4, 4.4, 1.8);
+    ctx.fill();
+  }
+  ctx.translate(-0.55 * Math.abs(stride), stride * 0.52);
+  ctx.rotate(stride * 0.035);
 
   // 3. Back gear: CT radio/hydration pack or T C4 bomb pack
   if (hasC4) {

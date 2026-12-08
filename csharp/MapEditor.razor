@@ -1,0 +1,32 @@
+@inject IJSRuntime JS
+@using System.Text.Json
+@using Microsoft.AspNetCore.Components.Forms
+<div class="formgrid"><label>Карта<select value="@MapId" @onchange="e=>Changed.InvokeAsync(e.Value.ToString())">@foreach(var m in Rules.Maps.Value){<option value="@m["id"].Text">@m["name"].Text</option>}</select></label>
+<label>Инструмент<select @bind="tool">@for(int n=0;n<names.Length;n++){<option value="@n">@names[n]</option>}</select></label>
+<label>Этаж<select @bind="layer" @bind:after="Draw"><option value="0">Основной</option>@if(original["lowerTiles"].Present){<option value="1">Дополнительный</option>}</select></label>
+<label>Масштаб<select @bind="scale"><option value="2">×2</option><option value="4">×4</option><option value="6">×6</option></select></label></div>
+<div class="map-scroll"><img class="map-edit" src="@preview" width="@(128*scale)" height="@(128*scale)" alt="План выбранного этажа" @onclick="Paint" draggable="false"/></div>
+<div class="actions"><button @onclick="Undo">Отменить</button><button @onclick="SaveMap">Сохранить</button><button @onclick="Reset">Сбросить</button><button @onclick="Export">Экспорт</button><label class="file">Импорт JSON<InputFile OnChange="Import" accept=".json"/></label></div><p>@notice</p>
+@code{
+    [Parameter] public string MapId{get;set;}
+    [Parameter] public EventCallback<string> Changed{get;set;}
+    static readonly string[] names=["Пол","Стена","Ящик","Дверь","Стекло","Вентиляция","Ступени","Укрытие","Старт T","Старт CT","Точка A","Точка B"];
+    static readonly int[] colors=[0xb2a58a,0x444651,0x9a7046,0x815b48,0x6bb9bd,0x737e88,0xe3bc62,0x828b7b];
+    V original;List<MapStroke> edits=new();int layer,tool=1,scale=2;string preview="",notice="";
+    protected override void OnInitialized(){original=Rules.getMapById(MapId);Draw();}
+    protected override async Task OnAfterRenderAsync(bool first){if(first){var json=await JS.InvokeAsync<string>("zm.getMap",MapId);if(!string.IsNullOrEmpty(json)){Read(json);StateHasChanged();}}}
+    void Draw(){
+        var m=edits.Count==0?original:MapEdits.Apply(original,JsonSerializer.Serialize(edits));var grid=m[layer==0?"tiles":"lowerTiles"];
+        var pixels=grid.SelectMany(r=>r.Select(c=>colors[c.Int])).ToArray();int width=m["cols"].Int;
+        foreach(var (key,color) in new[]{("tSpawns",0xf4924e),("ctSpawns",0x71bcf2),("sites",0xfcce74)})
+            foreach(var p in m[key])if(p["layer"]==layer){int x=p["x"].Int/m["tileSize"].Int,y=p["y"].Int/m["tileSize"].Int;if((uint)(y*width+x)<pixels.Length)pixels[y*width+x]=color;}
+        preview="data:image/png;base64,"+Convert.ToBase64String(PngCodec.Encode(width,m["rows"].Int,pixels));
+    }
+    void Paint(MouseEventArgs e){int x=(int)e.OffsetX/scale,y=(int)e.OffsetY/scale;if(x is <=0 or >=127||y is <=0 or >=127||edits.Count>=4096)return;edits.Add(new(x,y,layer,tool));notice="Есть несохранённые правки";Draw();}
+    void Undo(){if(edits.Count>0)edits.RemoveAt(edits.Count-1);Draw();}
+    async Task SaveMap(){await JS.InvokeVoidAsync("zm.setMap",MapId,JsonSerializer.Serialize(edits));notice="Сохранено для следующего матча";}
+    async Task Reset(){edits.Clear();Draw();await SaveMap();}
+    async Task Export()=>await JS.InvokeVoidAsync("zm.download",MapId+".json",JsonSerializer.Serialize(edits));
+    void Read(string data){try{MapEdits.Apply(original,data);edits=JsonSerializer.Deserialize<List<MapStroke>>(data);Draw();}catch(Exception e)when(e is JsonException or ArgumentException){notice="Файл не подходит для этой карты";}}
+    async Task Import(InputFileChangeEventArgs e){if(e.File.Size>250000){notice="Файл слишком большой";return;}using var reader=new StreamReader(e.File.OpenReadStream(250000));Read(await reader.ReadToEndAsync());}
+}

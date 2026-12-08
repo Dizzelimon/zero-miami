@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -262,7 +263,10 @@ test('5. C4 Plant (T), C4 Defuse with Defuse Kit (CT), and single reward payout'
   assert.equal(sT.economy.credits, cAfter);
 });
 
-test('6. Extracted CS2 sounds (90+), announcer VO, reloads & Hotline Miami OGGs valid', async () => {
+test('6. Extracted CS2 sounds (90+), announcer VO, reloads & Hotline Miami OGGs valid', {
+  skip: !process.env.ZERO_REQUIRE_STEAM && ['cs2-sounds', 'hm-music'].every(dir => !existsSync(path.join(ROOT, 'assets', dir)))
+    ? 'Optional local Steam exports are absent' : false,
+}, async () => {
   const soundsDir = path.join(ROOT, 'assets', 'cs2-sounds');
   const manifest = JSON.parse(await fs.readFile(path.join(soundsDir, 'manifest.json'), 'utf8'));
   const entries = Object.entries(manifest);
@@ -843,21 +847,16 @@ test('14. Multi-layer elevation: Mirage Underpass portal, Nuke 2-floor A/B pathi
   assert.equal(sm.map.hasLowerLayer, true);
   assert.ok(sm.map.floorPortals.length >= 2, 'Mirage must have Underpass portals');
   const underPortal = sm.map.floorPortals[0];
-  sm.player.layer = 0;
-  sm.player.portalCooldown = 0;
+  sm.player.layer = underPortal.fromLayer;
   sm.player.x = underPortal.x;
   sm.player.y = underPortal.y;
-  dispatchCommand(sm, { type: 'INPUT_STATE', input: { right: true } });
-  stepSimulation(sm, 0.05);
-  assert.equal(sm.player.layer, 1, 'Entering Mirage Underpass portal moves actor to layer 1');
-  const evs = consumeEvents(sm);
-  assert.ok(evs.some((e) => e.type === 'layer_change' && e.layer === 1));
-
-  sm.player.portalCooldown = 0;
-  sm.player.x = underPortal.destX;
-  sm.player.y = underPortal.destY;
-  stepSimulation(sm, 0.05);
-  assert.equal(sm.player.layer, 0, 'Exiting Underpass returns actor to layer 0');
+  dispatchCommand(sm, { type: 'INPUT_STATE', input: { left: true } });
+  for (let i = 0; i < 45 && sm.player.layer === 0; i++) stepSimulation(sm, 1 / 60);
+  assert.equal(sm.player.layer, 1);
+  assert.ok(consumeEvents(sm).some(e => e.type === 'layer_change' && e.actorId === sm.player.id));
+  dispatchCommand(sm, { type: 'INPUT_STATE', input: { right: true, left: false } });
+  for (let i = 0; i < 45 && sm.player.layer === 1; i++) stepSimulation(sm, 1 / 60);
+  assert.equal(sm.player.layer, 0, 'Immediate reversal walks back up the same staircase');
 
   const sn = startLive({ mapId: 'de_nuke', playerSide: 'T', mode: 'competitive' });
   const siteA = sn.map.sites.find((s) => s.id === 'A');
@@ -1341,4 +1340,59 @@ test('21. Dedicated LAN Pre-Match Lobby Room (startInLobby, toggle_ready, host_s
     if (ws1) ws1.close();
     await srv.close();
   }
+});
+
+test('Every built-in staircase crosses on foot, preserves position and permits an immediate reversal', () => {
+  for (const map of MAP_LIST) {
+    for (const p of map.floorPortals) {
+      const s = startLive({ mapId: map.id });
+      const actor = s.player;
+      for (const b of s.bots) b.stunTimer = 30;
+      Object.assign(actor, { x: p.x, y: p.y, layer: p.fromLayer });
+      const dx = p.destX - p.x, dy = p.destY - p.y;
+      const walk = (sign) => dispatchCommand(s, { type: 'INPUT_STATE', input: {
+        left: dx * sign < 0, right: dx * sign > 0, up: dy * sign < 0, down: dy * sign > 0,
+      } });
+      const cross = (layer) => {
+        const sign = layer === p.toLayer ? 1 : -1;
+        for (let i = 0; i < 100 && actor.layer !== layer; i++) {
+          const { x, y } = actor;
+          // Digital movement approximates an oblique ramp with cardinal and diagonal steps.
+          const targetX = sign > 0 ? p.destX : p.x;
+          const targetY = sign > 0 ? p.destY : p.y;
+          const alongX = Math.abs(dx) >= Math.abs(dy) || Math.abs(x - targetX) / Math.abs(dx) >= Math.abs(y - targetY) / Math.abs(dy);
+          const alongY = Math.abs(dy) >= Math.abs(dx) || Math.abs(y - targetY) / Math.abs(dy) >= Math.abs(x - targetX) / Math.abs(dx);
+          dispatchCommand(s, { type: 'INPUT_STATE', input: {
+            left: alongX && dx * sign < 0, right: alongX && dx * sign > 0,
+            up: alongY && dy * sign < 0, down: alongY && dy * sign > 0,
+          } });
+          stepSimulation(s, 1 / 60);
+          assert.ok(Math.hypot(actor.x - x, actor.y - y) <= COMBAT_CONFIG.playerBaseSpeed / 60 + 0.01, p.id + ' jumped');
+        }
+        assert.equal(actor.layer, layer, p.id);
+        assert.equal(circleHitsSolid(map, actor.x, actor.y, actor.radius, layer, s.dynWorld), false);
+      };
+      walk(1);
+      cross(p.toLayer);
+      walk(0);
+      for (let i = 0; i < 65; i++) stepSimulation(s, 1 / 60);
+      assert.equal(actor.layer, p.toLayer, p.id + ' changed while stationary');
+      walk(-1);
+      if (p.direction === 'drop') {
+        for (let i = 0; i < 20; i++) stepSimulation(s, 1 / 60);
+        assert.equal(actor.layer, p.toLayer, p.id + ' climbed a drop');
+      } else {
+        cross(p.fromLayer);
+      }
+    }
+  }
+});
+
+test('The Palace and Underpass are separate rooms connected through the main floor', () => {
+  const map = getMapById('de_mirage');
+  const stairs = map.floorPortals.find(p => p.id === 'palace_stairs');
+  const tunnel = map.floorPortals.find(p => p.id === 'under_apps');
+  const waypoints = findGridPath(map, stairs.destX, stairs.destY, tunnel.destX, tunnel.destY, 7.5, 1, 1);
+  assert.equal(waypoints.filter(p => p.portalId).length, 2);
+  assert.ok(waypoints.some(p => p.layer === 0));
 });

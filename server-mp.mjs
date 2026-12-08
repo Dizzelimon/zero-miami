@@ -18,7 +18,13 @@ const TICK_DT = 1 / TICK_HZ;
 export const LAN_DISCOVERY_PORT = 4175;
 
 export function getLocalLanAddresses() {
-  const ifaces = os.networkInterfaces();
+  let ifaces;
+  try {
+    ifaces = os.networkInterfaces();
+  } catch {
+    // Interface enumeration can be disabled even when loopback connections work.
+    return [];
+  }
   const out = [];
   for (const entries of Object.values(ifaces)) {
     for (const info of (entries || [])) {
@@ -600,7 +606,9 @@ export function startMpServer({
     });
     if (positionHistory.length > 15) positionHistory.shift();
 
-    stepSimulation(state, effectiveTickDt);
+    for (let substep = 0; substep < 60 / effectiveTickHz; substep++) {
+      stepSimulation(state, 1 / 60);
+    }
     const events = consumeEvents(state);
 
     if (state.phase === 'round_end' || state.phase === 'match_end') {

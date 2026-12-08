@@ -193,6 +193,7 @@ function saveNick(nick) {
 // Animated 3D Synthwave Perspective Horizon & Miami Particles behind Main Menu!
 function createMenuBgRenderer(canvas) {
   const ctx = canvas.getContext('2d');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const particles = Array.from({ length: 42 }, (_, i) => ({
     x: (i * 173.1) % canvas.width,
     y: (i * 97.7) % canvas.height,
@@ -203,6 +204,7 @@ function createMenuBgRenderer(canvas) {
   }));
 
   return function drawMenuBg(elapsedSec) {
+    if (reducedMotion.matches) elapsedSec = 0;
     const w = canvas.width;
     const h = canvas.height;
     const horizonY = Math.round(h * 0.58);
@@ -423,6 +425,7 @@ async function bootstrap() {
     btnLoadoutT: document.getElementById('btn-loadout-t'),
     btnLoadoutCT: document.getElementById('btn-loadout-ct'),
     loadoutSelName: document.getElementById('loadout-sel-name'),
+    loadoutPreview: document.getElementById('loadout-preview'),
     loadoutSkinStrip: document.getElementById('loadout-skin-strip'),
     btnLoadoutStattrak: document.getElementById('btn-loadout-stattrak'),
     btnLoadoutSound: document.getElementById('btn-loadout-sound'),
@@ -905,7 +908,7 @@ async function bootstrap() {
 
     for (const m of MAP_LIST) {
       const shortKey = getShortMapKey(m.id);
-      const isTwoFloor = Boolean(m.hasLowerLayer && !m.isUnderpassOnly);
+      const isTwoFloor = m.hasLowerLayer;
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -914,6 +917,7 @@ async function bootstrap() {
 
       const badge = document.createElement('img');
       badge.className = 'hm-map-badge-sm';
+      badge.onerror = () => { badge.hidden = true; };
       badge.src = m.iconSrc;
       badge.alt = m.name;
 
@@ -922,7 +926,7 @@ async function bootstrap() {
       const title = document.createElement('strong');
       title.textContent = m.name;
       const modeTag = document.createElement('span');
-      modeTag.textContent = m.modeType === 'hostage' ? 'HOSTAGE' : isTwoFloor ? '2F · C4' : 'C4';
+      modeTag.textContent = m.modeType === 'hostage' ? 'ЗАЛОЖНИКИ' : isTwoFloor ? '2 ур. · C4' : 'C4';
       textCol.appendChild(title);
       textCol.appendChild(modeTag);
 
@@ -959,7 +963,8 @@ async function bootstrap() {
     const activeSkin = weaponSkins[selCfg.id] || weaponSkins._global || 'default';
     const stOn = Boolean(statTrak.enabled[selCfg.id]);
     const stKills = statTrak.kills[selCfg.id] || 0;
-    els.loadoutSelName.textContent = `${selCfg.name}${stOn ? ` ★ ST ${stKills}` : ''}`;
+    els.loadoutSelName.value = selCfg.id;
+    els.loadoutPreview.src = getWeaponIconUrl(selCfg, activeSkin);
     els.btnLoadoutStattrak.textContent = stOn ? `StatTrak: ВКЛ (${stKills})` : 'StatTrak: ВЫКЛ';
 
     // Skin chips for currently inspected weapon
@@ -1258,11 +1263,20 @@ async function bootstrap() {
     els.btnGoLabel.textContent = MODE_LABELS[selectedMode] || 'ИГРАТЬ';
 
     const mapObj = getMapById(selectedMapId);
-    els.showcaseSideBadge.textContent = selectedSide === 'T' ? 'TERRORISTS' : 'COUNTER-TERRORISTS';
+    els.showcaseSideBadge.textContent = selectedSide === 'T' ? 'ТЕРРОРИСТЫ' : 'СПЕЦНАЗ';
     els.showcaseSideBadge.classList.toggle('ct', selectedSide === 'CT');
     els.showcaseMapBadge.textContent = mapObj.id.toUpperCase();
-    els.showcaseMapIcon.src = mapObj.iconSrc;
-    els.lobbyMapPreviewImg.src = mapObj.radarSrc;
+    if (els.showcaseMapIcon.dataset.map !== mapObj.id) {
+      els.showcaseMapIcon.dataset.map = mapObj.id;
+      els.showcaseMapIcon.hidden = false;
+      els.showcaseMapIcon.onerror = () => { els.showcaseMapIcon.hidden = true; };
+      els.showcaseMapIcon.src = mapObj.iconSrc;
+      els.lobbyMapPreviewImg.onerror = () => {
+        els.lobbyMapPreviewImg.onerror = null;
+        els.lobbyMapPreviewImg.src = assets.getRadarCanvas(mapObj).toDataURL();
+      };
+      els.lobbyMapPreviewImg.src = mapObj.radarSrc;
+    }
 
     const wCfg = CS2_WEAPONS[SHOWCASE_WEAPONS[showcaseIdx]] || CS2_WEAPONS.ak47;
     els.showcaseWeaponName.textContent = wCfg.name;
@@ -1892,6 +1906,13 @@ async function bootstrap() {
     saveJsonStorage(STORAGE_KEYS.stattrak, statTrak);
     renderLoadoutTab();
   });
+  for (const weapon of Object.values(CS2_WEAPONS)) {
+    els.loadoutSelName.add(new Option(weapon.name, weapon.id));
+  }
+  els.loadoutSelName.addEventListener('change', () => {
+    loadoutSelectedWeaponId = els.loadoutSelName.value;
+    renderLoadoutTab();
+  });
   els.btnLoadoutSound.addEventListener('click', () => {
     audio.unlock();
     const w = CS2_WEAPONS[loadoutSelectedWeaponId];
@@ -2016,12 +2037,12 @@ async function bootstrap() {
   // Map Editor listeners
   els.editorMapSelect.addEventListener('change', () => {
     mapEditor.loadMap(els.editorMapSelect.value);
-    els.btnEditorLayer.textContent = 'Этаж: Верх';
+    els.btnEditorLayer.textContent = 'Основной уровень';
   });
   els.btnEditorLayer.addEventListener('click', () => {
     const next = mapEditor.layer === 0 ? 1 : 0;
     mapEditor.setLayer(next);
-    els.btnEditorLayer.textContent = next === 1 ? 'Этаж: Низ' : 'Этаж: Верх';
+    els.btnEditorLayer.textContent = next === 1 ? 'Второй уровень' : 'Основной уровень';
   });
   els.editorBrushSize.addEventListener('change', () => {
     mapEditor.setBrushSize(Number(els.editorBrushSize.value));

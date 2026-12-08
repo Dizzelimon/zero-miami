@@ -356,6 +356,10 @@ export class MpClient {
       target.grenades = { ...ca.grenades };
       target.animState = ca.animState;
       target.animTime = ca.animTime;
+      target.gaitPhase = ca.gaitPhase === undefined || jump ? ca.gaitPhase :
+        lerpAngle(pa.gaitPhase ?? ca.gaitPhase, ca.gaitPhase, t);
+      target.gaitSpeed = ca.gaitSpeed;
+      target.moveHeading = ca.moveHeading;
       target.recoilKick = ca.recoilKick;
       target.spreadBloom = ca.spreadBloom;
       target.hitFlashTimer = ca.hitFlashTimer;

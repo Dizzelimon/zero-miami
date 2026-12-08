@@ -1,3 +1,5 @@
+import { NAV_EDITS, NAV_SLOPES } from './cs2Navigation.js';
+import { buildPassages } from './floorPassages.js';
 import { CS2_MAPS_RAW } from './cs2MapsData.js';
 
 // Tile kinds:
@@ -68,10 +70,24 @@ function rebuildDoorsFromTiles(map) {
 
 function expandMap(raw) {
   const tiles = decodeGridRows(raw.gridRows);
-  const lowerTiles = decodeGridRows(raw.lowerGridRows);
+  const edits = NAV_EDITS[raw.id];
+  const lowerTiles = decodeGridRows(raw.lowerGridRows) ||
+    (edits?.[1].length ? Array.from({ length: raw.rows }, () => Array(raw.cols).fill(1)) : null);
+  const grids = [tiles, lowerTiles];
+  for (const [layer, spans] of (edits || []).entries()) {
+    for (const [x, y, chars] of spans) {
+      for (let i = 0; i < chars.length; i++) grids[layer][y][x + i] = TILE_FROM_CHAR[chars[i]];
+    }
+  }
+  const floorPortals = buildPassages(raw, grids);
   const solid = tiles.map((row) => row.map((v) => (v === 1 || v === 2 || v === 7 ? v : 0)));
   return {
     ...raw,
+    floorPortals,
+    slopes: NAV_SLOPES[raw.id],
+    hasLowerLayer: Boolean(lowerTiles),
+    gridRows: encodeGridRows(tiles),
+    lowerGridRows: encodeGridRows(lowerTiles),
     tiles,
     lowerTiles,
     solid,
@@ -157,8 +173,7 @@ export function resetCustomMapOverride(mapId) {
   const map = MAPS[mapId];
   if (!raw || !map) return false;
   const fresh = expandMap(raw);
-  Object.assign(map, fresh);
-  map.editVersion = (map.editVersion || 0) + 1;
+  Object.assign(map, fresh, { editVersion: (map.editVersion || 0) + 1 });
   map._customEdited = false;
   const storage = getBrowserStorage();
   if (storage) {
@@ -192,6 +207,8 @@ export function getCalloutAt(map, x, y, layer = 0) {
   if (!map || !map.callouts) return '';
   const tx = Math.floor(x / map.tileSize);
   const ty = Math.floor(y / map.tileSize);
+  if (layer === 1 && map.id === 'de_mirage' && tx >= 78) return 'Паласы';
+  if (layer === 1 && map.id === 'de_inferno') return 'Апартаменты';
   for (const c of map.callouts) {
     if (c.layer !== undefined && c.layer !== layer) continue;
     if (c.layer !== undefined && tx >= c.x1 && tx <= c.x2 && ty >= c.y1 && ty <= c.y2) {

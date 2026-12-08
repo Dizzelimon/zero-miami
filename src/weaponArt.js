@@ -1,3 +1,4 @@
+import { drawArmoryProfile } from './armoryArt.js';
 import { WEAPON_SKINS } from './data/config.js';
 
 const iconCache = new Map();
@@ -203,7 +204,6 @@ export function drawWeaponInHand(ctx, weaponCfg, recoilKick = 0, skinId = 'defau
 function renderSideProfile(ctx, item, w, h, monochrome = false, skinId = 'default') {
   const skin = monochrome ? null : getSkin(skinId);
   const col = (c, mono = '#f3effa') => (monochrome ? mono : c);
-  const dark = (c) => (monochrome ? '#b8bfd0' : c);
   const id = item.id;
   const st = item.modelStyle;
 
@@ -294,214 +294,7 @@ function renderSideProfile(ctx, item, w, h, monochrome = false, skinId = 'defaul
   }
 
   // Weapons side profile
-  if (id === 'knife' || st.kind === 'knife') {
-    ctx.fillStyle = col('#3d322c');
-    ctx.fillRect(14, 14, 15, 5);
-    ctx.fillStyle = col('#738296');
-    ctx.fillRect(28, 12, 3, 9);
-    ctx.fillStyle = col('#cfd9e6');
-    ctx.beginPath();
-    ctx.moveTo(31, 12);
-    ctx.lineTo(68, 14);
-    ctx.lineTo(58, 19);
-    ctx.lineTo(31, 19);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = col('#ffffff');
-    ctx.fillRect(33, 13, 28, 1.5);
-    ctx.restore();
-    return;
-  }
-
-  if (id === 'zeus' || st.kind === 'zeus') {
-    ctx.fillStyle = col('#f5c431');
-    ctx.fillRect(24, 8, 28, 10);
-    ctx.fillStyle = col('#222833');
-    ctx.fillRect(24, 17, 9, 10);
-    ctx.fillRect(32, 10, 12, 5);
-    ctx.fillStyle = col('#00f5d4');
-    ctx.fillRect(52, 9, 8, 2.5);
-    ctx.fillRect(52, 14, 8, 2.5);
-    ctx.restore();
-    return;
-  }
-
-  if (st.kind === 'pistol' || st.kind === 'revolver' || st.kind === 'dual') {
-    const isDeagle = id === 'deagle';
-    const isR8 = id === 'r8';
-    const isDual = st.kind === 'dual';
-    const x0 = st.silencer ? 18 : 24;
-    const slideW = isDeagle ? 30 : isR8 ? 28 : 23;
-    const slideH = isDeagle ? 8 : 6.5;
-    const bodyCol = skin
-      ? makeSkinFill(ctx, skin, x0, 8, x0 + slideW, 14, st.body || '#3a4250')
-      : (isDeagle ? col('#cfd8e3') : isR8 ? col('#94a2b3') : col(st.body || '#3a4250'));
-    const gripCol = skin ? (skin.accent || '#252a33') : col(st.accent || '#252a33');
-
-    // Grip angled
-    ctx.fillStyle = gripCol;
-    ctx.beginPath();
-    ctx.moveTo(x0, 14);
-    ctx.lineTo(x0 + 8, 14);
-    ctx.lineTo(x0 + 5, 27);
-    ctx.lineTo(x0 - 3, 27);
-    ctx.closePath();
-    ctx.fill();
-
-    // Trigger guard
-    ctx.strokeStyle = dark('#4c5666');
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x0 + 7, 15, 7, 5);
-
-    // Slide & barrel
-    ctx.fillStyle = bodyCol;
-    ctx.fillRect(x0, 8, slideW, slideH);
-    ctx.fillStyle = col('#ffffff', '#ffffff');
-    ctx.globalAlpha = 0.28;
-    ctx.fillRect(x0 + 2, 9, slideW - 4, 1.5);
-    ctx.globalAlpha = 1;
-
-    if (isR8) {
-      ctx.fillStyle = col('#6d7a8a');
-      ctx.fillRect(x0 + 8, 10, 8, 7);
-    }
-    if (st.extMag || id === 'cz75' || id === 'tec9') {
-      ctx.fillStyle = dark('#1c2129');
-      ctx.fillRect(x0 + 14, 15, 4, 12);
-    }
-    if (st.silencer) {
-      ctx.fillStyle = dark('#1d222b');
-      ctx.fillRect(x0 + slideW, 9, 17, 4.5);
-      ctx.fillStyle = col('#525f73');
-      ctx.fillRect(x0 + slideW + 2, 10, 13, 1.2);
-    }
-    if (isDual) {
-      ctx.fillStyle = col('#596475');
-      ctx.fillRect(x0 + 7, 4, slideW - 2, 4);
-    }
-    ctx.restore();
-    return;
-  }
-
-  // Rifles, Snipers, SMGs, Shotguns, LMGs
-  const isAk = id === 'ak47' || id === 'galil';
-  const isM4 = id === 'm4a4' || id === 'm4a1s';
-  const isAwp = id === 'awp' || id === 'ssg08';
-  const isBullpup = id === 'aug' || id === 'sg553' || id === 'famas' || id === 'p90';
-  const isShotgun = st.kind === 'shotgun';
-  const isLmg = st.kind === 'lmg';
-
-  const stockCol = skin ? (skin.accent || skin.primary) : (isAk ? col('#a65e2e') : isAwp ? col('#56783e') : col(st.accent || '#39414f'));
-  const baseRecCol = isAwp ? col('#56783e') : isM4 ? col('#333b48') : col(st.body || '#3a4250');
-  const recCol = skin ? makeSkinFill(ctx, skin, 20, 10, 62, 18, baseRecCol) : baseRecCol;
-  const barrelCol = dark('#1f252e');
-
-  // Buttstock
-  ctx.fillStyle = stockCol;
-  if (id === 'mac10' || id === 'mp9') {
-    ctx.fillRect(16, 11, 8, 3);
-  } else if (isAwp) {
-    ctx.fillRect(5, 11, 18, 9);
-    ctx.fillStyle = '#0d0618';
-    ctx.fillRect(10, 14, 8, 4); // thumbhole cutout!
-  } else {
-    ctx.beginPath();
-    ctx.moveTo(6, 11);
-    ctx.lineTo(22, 11);
-    ctx.lineTo(22, 18);
-    ctx.lineTo(6, 21);
-    ctx.closePath();
-    ctx.fill();
-  }
-
-  // Receiver
-  const rx = 20;
-  const rw = isBullpup ? 32 : isLmg ? 30 : 26;
-  ctx.fillStyle = recCol;
-  ctx.fillRect(rx, 10, rw, 8);
-  ctx.fillStyle = '#ffffff';
-  ctx.globalAlpha = 0.22;
-  ctx.fillRect(rx + 2, 11, rw - 4, 1.5);
-  ctx.globalAlpha = 1;
-
-  // Pistol grip
-  ctx.fillStyle = dark('#252b34');
-  ctx.fillRect(rx + 4, 18, 5, 9);
-
-  // Handguard + Barrel
-  const hx = rx + rw;
-  const hw = isAwp ? 12 : isShotgun ? 18 : 14;
-  ctx.fillStyle = skin ? (skin.stripe || skin.accent) : (isAk ? col('#b36835') : isShotgun ? col('#8c5830') : dark('#2c3340'));
-  ctx.fillRect(hx, 11, hw, 6);
-  if (skin && skin.stripe) {
-    ctx.fillStyle = skin.stripe;
-    ctx.fillRect(rx + 4, 13.5, rw - 8, 2);
-  }
-
-  // Steel barrel + muzzle brake
-  const bx = hx + hw;
-  const blen = st.silencer ? 4 : isAwp ? 17 : isShotgun ? 11 : 10;
-  ctx.fillStyle = barrelCol;
-  ctx.fillRect(bx, 12, blen, 3);
-  if (isShotgun) {
-    ctx.fillStyle = dark('#475263');
-    ctx.fillRect(hx + 2, 15.5, hw + 5, 2.5); // underbarrel tube
-  }
-
-  // Magazine
-  if (id === 'p90') {
-    ctx.fillStyle = col('#d99b34');
-    ctx.fillRect(rx + 4, 7.5, 24, 3);
-  } else if (id === 'bizon') {
-    ctx.fillStyle = dark('#2a313d');
-    ctx.fillRect(rx + 18, 16, 22, 5);
-  } else if (isLmg) {
-    ctx.fillStyle = col('#3f5c3c');
-    ctx.fillRect(rx + 13, 18, 14, 10);
-    ctx.fillStyle = col('#ffbe0b');
-    ctx.fillRect(rx + 15, 16, 10, 2.5); // brass ammo belt
-  } else if (st.curvedMag || isAk) {
-    ctx.fillStyle = dark('#222730');
-    ctx.beginPath();
-    ctx.moveTo(rx + 15, 18);
-    ctx.lineTo(rx + 21, 18);
-    ctx.lineTo(rx + 25, 29);
-    ctx.lineTo(rx + 18, 29);
-    ctx.closePath();
-    ctx.fill();
-  } else if (!isShotgun) {
-    ctx.fillStyle = dark('#242a33');
-    ctx.fillRect(isBullpup ? rx - 2 : rx + 14, 18, 6, 10);
-  }
-
-  // Scope
-  if (st.scope) {
-    ctx.fillStyle = dark('#1a2029');
-    ctx.fillRect(rx + 6, 4, 20, 4.5);
-    ctx.fillRect(rx + 9, 8, 2, 2);
-    ctx.fillRect(rx + 20, 8, 2, 2);
-    ctx.fillStyle = col('#00f5d4');
-    ctx.fillRect(rx + 25, 5, 2, 3);
-  } else if (isM4) {
-    // Iron sight & carry rail
-    ctx.fillStyle = dark('#1d232c');
-    ctx.fillRect(rx + 6, 7.5, 14, 2.5);
-    ctx.fillRect(hx + hw - 2, 8, 2.5, 3.5);
-  } else if (isAk) {
-    // AK gas tube + front sight
-    ctx.fillStyle = dark('#343c47');
-    ctx.fillRect(rx + 24, 9.5, 14, 2);
-    ctx.fillRect(bx + blen - 2, 8.5, 2, 4);
-  }
-
-  // Silencer
-  if (st.silencer) {
-    ctx.fillStyle = dark('#1b2029');
-    ctx.fillRect(bx + blen, 11, 14, 5);
-    ctx.fillStyle = col('#525f73');
-    ctx.fillRect(bx + blen + 2, 12, 10, 1.2);
-  }
-
+  drawArmoryProfile(ctx, item, skin, monochrome);
   ctx.restore();
 }
 
@@ -510,9 +303,10 @@ export function getWeaponIconUrl(item, skinId = 'default') {
   if (iconCache.has(key)) return iconCache.get(key);
 
   const canvas = document.createElement('canvas');
-  canvas.width = 84;
-  canvas.height = 32;
+  canvas.width = 252;
+  canvas.height = 96;
   const ctx = canvas.getContext('2d');
+  ctx.scale(3, 3);
   renderSideProfile(ctx, item, 84, 32, false, skinId);
 
   const url = canvas.toDataURL();

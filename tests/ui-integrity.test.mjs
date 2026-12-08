@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +45,10 @@ test('Server and Electron define audio/image MIME types (.wav, .mp3, .ogg, .svg,
   }
 });
 
-test('All 9 CS2 map radars, world PNGs, 2-floor lower textures, and SVG map badges exist', async () => {
+test('All 9 CS2 map radars, world PNGs, 2-floor lower textures, and SVG map badges exist', {
+  skip: !process.env.ZERO_REQUIRE_STEAM && ['cs2-maps', 'cs2-icons'].every(dir => !existsSync(path.join(ROOT, 'assets', dir)))
+    ? 'Optional local Steam exports are absent' : false,
+}, async () => {
   const allMaps = [
     'de_mirage', 'de_dust2', 'de_inferno', 'de_anubis', 'cs_office',
     'de_ancient', 'de_nuke', 'de_overpass', 'de_vertigo',

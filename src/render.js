@@ -307,37 +307,51 @@ export class GameRenderer {
     }
 
     const tex = this.assets.getMapTextures ? this.assets.getMapTextures(map) : null;
-    const worldImg = idx === 1 ? (tex?.lowerWorldImg || tex?.worldImg) : tex?.worldImg;
+    const worldImg = idx === 1 ? tex?.lowerWorldImg : tex?.worldImg;
     const tiles = getLayerTiles(map, idx);
 
     if (worldImg) {
       octx.imageSmoothingEnabled = true;
       octx.drawImage(worldImg, 0, 0, map.width, map.height);
       octx.imageSmoothingEnabled = false;
-      if (idx === 1 && map.isUnderpassOnly) {
-        // Subterranean darkened concrete atmosphere for Mirage Underpass tunnel
-        octx.fillStyle = 'rgba(8, 12, 22, 0.62)';
-        octx.fillRect(0, 0, map.width, map.height);
-        for (let y = 0; y < map.rows; y += 1) {
-          for (let x = 0; x < map.cols; x += 1) {
-            if (tiles[y][x] === 0 || tiles[y][x] === 6) {
-              octx.fillStyle = '#3c4352';
-              octx.fillRect(x * ts, y * ts, ts, ts);
-              octx.strokeStyle = 'rgba(0, 245, 212, 0.08)';
-              octx.strokeRect(x * ts + 0.5, y * ts + 0.5, ts - 1, ts - 1);
-            }
-          }
-        }
-      } else if (map.themeTint) {
+      if (map.themeTint) {
         octx.fillStyle = map.themeTint;
         octx.fillRect(0, 0, map.width, map.height);
       }
     } else {
+      const materials = {
+        sand: ['#776650', '#796951', '#74634e'],
+        metal: ['#49545b', '#455157', '#50585e'],
+        tile: ['#63605b', '#69635d', '#605d59'],
+        concrete: ['#55555a', '#58595b', '#525458'],
+      };
+      const palette = materials[map.surface] || materials.concrete;
       for (let y = 0; y < map.rows; y += 1) {
         for (let x = 0; x < map.cols; x += 1) {
-          octx.fillStyle = tiles[y][x] === 1 ? '#120a22' : '#2f293e';
+          octx.fillStyle = tiles[y][x] === 1 ? '#120e1a' : palette[(x * 17 + y * 11 + (x ^ y)) % palette.length];
           octx.fillRect(x * ts, y * ts, ts, ts);
         }
+      }
+    }
+
+    // Baked NAV slopes supply the uphill direction even on single-level radar maps.
+    // Paint the contour and its shadow once per static layer.
+    for (const [start, y, headings] of map.slopes?.[idx] || []) {
+      for (let i = 0; i < headings.length; i++) {
+        const x = start + i;
+        if (tiles[y][x] !== 0) continue;
+        const px = x * ts, py = y * ts;
+        octx.save();
+        octx.beginPath();
+        octx.rect(px, py, ts, ts);
+        octx.clip();
+        octx.translate(px + ts / 2, py + ts / 2);
+        octx.rotate((Number(headings[i]) - 1) * Math.PI / 4);
+        octx.fillStyle = 'rgba(16,19,25,0.16)';
+        octx.fillRect(-ts / 2, -ts, 1.5, ts * 2);
+        octx.fillStyle = 'rgba(255,228,181,0.14)';
+        octx.fillRect(-ts / 2 + 1.5, -ts, 1, ts * 2);
+        octx.restore();
       }
     }
 
@@ -498,7 +512,7 @@ export class GameRenderer {
       octx.shadowColor = 'rgba(0, 0, 0, 0.85)';
       octx.shadowBlur = 4;
       for (const c of map.callouts) {
-        if (c.layer !== undefined && c.layer !== idx) continue;
+        if ((c.layer ?? 0) !== idx && (idx !== 1 || !map.lowerWorldSrc || c.layer !== undefined)) continue;
         if (/^Bombsite [AB]$/i.test(c.name)) continue;
         const cx = ((c.x1 + c.x2 + 1) * 0.5) * ts;
         const cy = ((c.y1 + c.y2 + 1) * 0.5) * ts;
@@ -1163,23 +1177,40 @@ export class GameRenderer {
       if (!showEntry && !showExit) continue;
       const px = showEntry ? fp.x : fp.destX;
       const py = showEntry ? fp.y : fp.destY;
-      const goingDown = (showEntry && fp.toLayer === 1) || (showExit && fp.fromLayer === 1);
-      const pulse = 0.55 + 0.45 * Math.sin(state.elapsedTime * 5);
-
+      if (!showEntry && fp.direction === 'drop') continue;
+      const down = fp.direction ? (showEntry ? fp.direction !== 'up' : fp.direction === 'up') : viewLayer === 0;
+      const color = down ? '#8be4d3' : '#ffd48a';
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(px, py, 14, 0, Math.PI * 2);
-      ctx.fillStyle = goingDown ? `rgba(0, 245, 212, ${0.14 * pulse})` : `rgba(255, 190, 11, ${0.16 * pulse})`;
-      ctx.fill();
-      ctx.strokeStyle = goingDown ? '#00f5d4' : '#ffbe0b';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 3]);
-      ctx.stroke();
-      ctx.setLineDash([]);
+      if (fp.direction) {
+        const dir = showEntry ? 1 : -1;
+        const angle = Math.atan2((fp.destY - fp.y) * dir, (fp.destX - fp.x) * dir);
+        const length = Math.hypot(fp.destX - fp.x, fp.destY - fp.y) / 2;
+        ctx.translate(px, py);
+        ctx.save();
+        ctx.rotate(angle);
+        const width = fp.halfWidth - 2;
+        const shade = ctx.createLinearGradient(0, 0, length, 0);
+        shade.addColorStop(0, down ? '#767e7e' : '#41454b');
+        shade.addColorStop(1, down ? '#41454b' : '#767e7e');
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, -width, length, width * 2);
+        ctx.fillStyle = 'rgba(20,26,34,0.65)';
+        if (fp.direction !== 'drop') {
+          for (let i = 3; i < length; i += 7) ctx.fillRect(i, -width, 1.6, width * 2);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(length / 2 - 4, -4); ctx.lineTo(length / 2 + 2, 0); ctx.lineTo(length / 2 - 4, 4);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.translate(px, py);
+      }
+      ctx.fillStyle = color;
       ctx.font = 'bold 9px Consolas, monospace';
       ctx.textAlign = 'center';
-      ctx.fillStyle = goingDown ? '#00f5d4' : '#ffbe0b';
-      ctx.fillText(goingDown ? '▼ ВНИЗ' : '▲ ВВЕРХ', px, py - 17);
+      ctx.fillText(down ? '▼ ВНИЗ' : '▲ ВВЕРХ', 0, -(fp.halfWidth || 12) - 3);
       ctx.restore();
     }
 
@@ -2084,6 +2115,9 @@ export class GameRenderer {
       alive: actor.alive,
       animState: actor.animState,
       animTime: actor.animTime,
+      gaitPhase: actor.gaitPhase,
+      gaitSpeed: actor.gaitSpeed,
+      strideAngle: (actor.moveHeading ?? actor.angle) - actor.angle,
       weaponCfg: wCfg,
       weaponSkin: skinId,
       maskId: actor.maskId || null,
@@ -2281,7 +2315,7 @@ export class GameRenderer {
     ctx.fillRect(rx, ry, rw, rh + 18);
 
     const tex = this.assets.getMapTextures ? this.assets.getMapTextures(map) : null;
-    const radarImg = viewLayer === 1 && tex?.lowerRadarImg ? tex.lowerRadarImg : tex?.radarImg;
+    const radarImg = (viewLayer === 1 ? tex?.lowerRadarImg : tex?.radarImg) || this.assets.getRadarCanvas(map, viewLayer);
     if (radarImg) {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(radarImg, rx, ry, rw, rh);
@@ -2397,7 +2431,7 @@ export class GameRenderer {
     if (map.hasLowerLayer) {
       ctx.textAlign = 'right';
       ctx.fillStyle = viewLayer === 1 ? '#00f5d4' : '#ffbe0b';
-      ctx.fillText(viewLayer === 1 ? 'LOW' : 'UP', rx + rw - 6, ry + rh + 12);
+      ctx.fillText(viewLayer === 1 && (map.id === 'de_inferno' || (map.id === 'de_mirage' && viewActor.x >= 78 * map.tileSize)) ? 'ВЕРХ' : viewLayer === 1 ? 'НИЗ' : 'ОСН.', rx + rw - 6, ry + rh + 12);
     }
     ctx.restore();
   }

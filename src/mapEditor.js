@@ -335,7 +335,7 @@ export class MapEditorController {
     // 1. Official CS2 map image underneath so user aligns walls with real CS2 architecture!
     if (this.showRadarBg && this.assets?.getMapTextures) {
       const tex = this.assets.getMapTextures(m);
-      const bgImg = this.layer === 1 && tex?.lowerWorldImg ? tex.lowerWorldImg : (tex?.worldImg || tex?.radarImg);
+      const bgImg = this.layer === 1 ? tex?.lowerWorldImg : (tex?.worldImg || tex?.radarImg);
       if (bgImg) {
         ctx.globalAlpha = 0.85;
         ctx.drawImage(bgImg, offX, offY, drawSize, drawSize);
